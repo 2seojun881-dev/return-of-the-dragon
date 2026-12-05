@@ -1,0 +1,191 @@
+"""울산 드라이브 · OpenStreetMap(.osm.pbf / .osm) -> 게임용 지도 타일.
+
+usage: python3 conv_tiles.py ulsan.osm.pbf OUT_DIR
+  OUT_DIR/index.json   타일 목록, 장소 목록(도감·순간이동), 동네 이름
+  OUT_DIR/big.json     타일보다 큰 면(태화강, 큰 공원, 숲, 바다 쪽 물)
+  OUT_DIR/t/X_Z.json   500m 타일: 건물, 도로, 면, 교차로, 간판
+  OUT_DIR/map.png      전체 지도 (큰 지도 화면용)
+좌표: 울산시청 기준 미터, x = 동쪽, z = 남쪽 (three.js 에서 북쪽이 -z)
+"""
+import json, math, os, sys
+import osmium
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+LAT0, LON0 = 35.5394, 129.3114          # 울산광역시청
+KX, KZ = 111320 * math.cos(math.radians(LAT0)), 110540
+T = 500                                  # tile size (m)
+def xy(lat, lon): return ((lon - LON0) * KX, -(lat - LAT0) * KZ)
+
+ROADS = {'motorway': 0, 'trunk': 1, 'primary': 2, 'secondary': 3, 'tertiary': 4, 'motorway_link': 5, 'trunk_link': 5, 'primary_link': 5,
+         'secondary_link': 5, 'tertiary_link': 5, 'unclassified': 6, 'residential': 7, 'living_street': 8, 'service': 9,
+         'pedestrian': 10, 'footway': 11, 'path': 11, 'steps': 11, 'cycleway': 11, 'track': 12}
+LANE_DEF = {0: 6, 1: 6, 2: 6, 3: 4, 4: 2, 5: 1, 6: 2, 7: 2, 8: 1, 9: 1, 10: 0, 11: 0, 12: 1}
+LANE_W = 3.3
+AREAS = {'water': 'water', 'river': 'water', 'reservoir': 'water', 'basin': 'water', 'wood': 'wood', 'forest': 'wood', 'scrub': 'wood',
+         'park': 'park', 'garden': 'park', 'grass': 'park', 'meadow': 'park', 'recreation_ground': 'park', 'pitch': 'pitch',
+         'beach': 'sand', 'sand': 'sand', 'parking': 'lot', 'farmland': 'farm', 'orchard': 'farm', 'cemetery': 'park',
+         'industrial': 'ind', 'golf_course': 'park', 'playground': 'park', 'stadium': 'pitch', 'wetland': 'park'}
+SIGNK = ('shop', 'amenity', 'office', 'tourism', 'healthcare', 'leisure', 'craft')
+
+def simp(pts, tol):
+    if len(pts) < 3: return pts
+    a, b = pts[0], pts[-1]; dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy)
+    i, dm = 0, -1
+    for k in range(1, len(pts) - 1):
+        p = pts[k]
+        d = abs(dy * p[0] - dx * p[1] + b[0] * a[1] - b[1] * a[0]) / L if L > 1e-6 else math.hypot(p[0] - a[0], p[1] - a[1])
+        if d > dm: i, dm = k, d
+    if dm <= tol: return [a, b]
+    return simp(pts[:i + 1], tol)[:-1] + simp(pts[i:], tol)
+def num(v):
+    try: return float(str(v).split(';')[0].replace('m', '').replace(',', '.').strip())
+    except Exception: return None
+def area2(p): return sum(p[i][0] * p[i - 1][1] - p[i - 1][0] * p[i][1] for i in range(len(p))) / 2
+def fl(p): return [round(c, 1) for q in p for c in q]
+def tkey(x, z): return (math.floor(x / T), math.floor(z / T))
+
+tiles = {}
+def tile(k): return tiles.setdefault(k, {'b': [], 'r': [], 'a': [], 'x': [], 's': [], 'n': [], '_n': {}})
+def tname(t, n):
+    if not n: return -1
+    if n not in t['_n']: t['_n'][n] = len(t['n']); t['n'].append(n)
+    return t['_n'][n]
+big, places, hoods = [], [], []
+nodeuse = {}   # road node id -> [count, x, z, best class]
+
+class H(osmium.SimpleHandler):
+    def node(self, n):
+        tg = n.tags; name = tg.get('name:ko') or tg.get('name')
+        if not name: return
+        x, z = xy(n.location.lat, n.location.lon)
+        pl = tg.get('place')
+        if pl in ('city', 'borough', 'suburb', 'quarter', 'neighbourhood', 'village', 'town'):
+            hoods.append([name, pl, round(x), round(z)]); return
+        k = next((tg.get(s) for s in SIGNK if s in tg), None) or tg.get('historic')
+        if not k: return
+        t = tile(tkey(x, z)); t['s'].append([tname(t, name), k, round(x, 1), round(z, 1)])
+        places.append([name, k, round(x), round(z)])
+
+    def way(self, w):
+        tg = w.tags; hw = tg.get('highway')
+        cls = ROADS.get(hw) if hw else None
+        if cls is None and tg.get('waterway') not in ('river', 'stream', 'canal'): return
+        if tg.get('area') == 'yes': return
+        try: pts = [xy(n.lat, n.lon) for n in w.nodes]; refs = [n.ref for n in w.nodes]
+        except osmium.InvalidLocationError: return
+        if len(pts) < 2: return
+        name = tg.get('name:ko') or tg.get('name') or tg.get('ref')
+        if cls is None:   # small rivers as lines (the 태화강 itself is an area)
+            r = [4 if tg['waterway'] == 'stream' else 14, 99, 0, 0, 0]
+        else:
+            lanes = num(tg.get('lanes')); ow = tg.get('oneway') in ('yes', '1', 'true') or tg.get('junction') == 'roundabout' or cls == 0
+            if lanes is None: lanes = LANE_DEF[cls] // (2 if ow and cls <= 4 else 1) or (1 if cls <= 9 else 0)
+            lanes = int(max(0, min(12, lanes)))
+            w_ = num(tg.get('width')) or (lanes * LANE_W + (1 if cls <= 4 and not ow else 0) if lanes else {10: 6, 11: 2.4, 12: 3}.get(cls, 3))
+            layer = int(num(tg.get('layer')) or 0) if tg.get('bridge') or tg.get('tunnel') else 0
+            if tg.get('tunnel') in ('yes', 'building_passage'): return   # skip tunnels
+            r = [round(w_, 1), cls, lanes, 1 if ow else 0, layer]
+            last = len(refs) - 1
+            for i, (ref, (x, z)) in enumerate(zip(refs, pts)):
+                u = nodeuse.get(ref)
+                if not u: u = nodeuse[ref] = [0, x, z, cls, 0]
+                u[0] += 1; u[3] = min(u[3], cls)
+                if 0 < i < last: u[4] = 1   # the road runs through this node
+        p = simp(pts, .6)
+        # split the polyline into runs that stay inside one tile
+        run = [p[0]]; k0 = tkey(*p[0])
+        for q in p[1:]:
+            mk = tkey((run[-1][0] + q[0]) / 2, (run[-1][1] + q[1]) / 2)
+            if mk != k0 and len(run) > 1:
+                t = tile(k0); t['r'].append(r + [tname(t, name), fl(run)]); run = [run[-1]]
+            k0 = mk; run.append(q)
+        t = tile(k0); t['r'].append(r + [tname(t, name), fl(run)])
+
+    def area(self, a):
+        tg = a.tags
+        try:
+            ring = next(iter(a.outer_rings()))
+            pts = [xy(n.lat, n.lon) for n in ring]
+        except Exception: return
+        if len(pts) < 4: return
+        pts = pts[:-1]
+        name = tg.get('name:ko') or tg.get('name')
+        if 'building' in tg or 'building:part' in tg:
+            if tg.get('building') in ('roof', 'no') or 'building:part' in tg and 'building' not in tg: return
+            q = simp(pts, .3)
+            if len(q) < 3: return
+            if area2(q) < 0: q = q[::-1]
+            A = abs(area2(q)); bt = tg.get('building')
+            h = num(tg.get('height')); lv = num(tg.get('building:levels'))
+            trad = bt in ('temple', 'shrine', 'hanok') or tg.get('historic') in ('building', 'monument') and (lv or 1) <= 2
+            if h is None and lv: h = lv * 3.2 + (1.5 if lv > 3 else 0)
+            if h is None:
+                h = (6 if trad else 45 if bt == 'apartments' and A > 300 else 7 if bt in ('house', 'detached', 'residential', 'shed', 'garage') else
+                     12 if bt in ('industrial', 'warehouse', 'factory', 'manufacture') else 25 if bt in ('hospital', 'hotel', 'office') else
+                     min(28, 7 + math.sqrt(A) * .35))
+            kind = 2 if trad else {'apartments': 4, 'residential': 5, 'house': 5, 'detached': 5, 'commercial': 3, 'retail': 3, 'office': 3,
+                                   'industrial': 6, 'warehouse': 6, 'factory': 6, 'school': 7, 'university': 7, 'hospital': 8, 'church': 1,
+                                   'hotel': 3, 'public': 7, 'government': 7}.get(bt, 0)
+            cx = sum(p[0] for p in q) / len(q); cz = sum(p[1] for p in q) / len(q)
+            t = tile(tkey(cx, cz)); t['b'].append([round(h, 1), kind, tname(t, name), fl(q)])
+            if name and A > 400: places.append([name, 'building', round(cx), round(cz)])
+            return
+        k = None
+        for key in ('natural', 'landuse', 'leisure', 'amenity', 'water'):
+            if tg.get(key) in AREAS: k = AREAS[tg[key]]; break
+        if tg.get('waterway') == 'riverbank': k = 'water'
+        if not k: return
+        xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
+        span = max(max(xs) - min(xs), max(zs) - min(zs))
+        q = simp(pts, .8 if span < T else 4)
+        if len(q) < 3: return
+        if span > T * .9: big.append([k, fl(q)])
+        else:
+            cx, cz = sum(xs) / len(xs), sum(zs) / len(zs); t = tile(tkey(cx, cz)); t['a'].append([k, tname(t, name), fl(q)])
+        if name and k in ('park', 'water', 'sand'): places.append([name, k, round(sum(xs) / len(xs)), round(sum(zs) / len(zs))])
+
+H().apply_file(SRC, locations=True, idx='flex_mem')
+
+for ref, (c, x, z, cls, mid) in nodeuse.items():   # junctions of real roads get crosswalks / stop lines
+    if (c >= 3 or c >= 2 and mid) and cls <= 7: tile(tkey(x, z))['x'].append([round(x, 1), round(z, 1), cls])
+
+os.makedirs(os.path.join(OUT, 't'), exist_ok=True)
+index = []
+for (tx, tz), t in tiles.items():
+    if not (t['b'] or t['r'] or t['a']): continue
+    t.pop('_n')
+    s = json.dumps(t, ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(OUT, 't', f'{tx}_{tz}.json'), 'w').write(s)
+    index.append([tx, tz, len(t['b']), len(s)])
+seen = set(); pl = []
+for p in places:
+    if p[0] in seen: continue
+    seen.add(p[0]); pl.append(p)
+xs = [i[0] for i in index]; zs = [i[1] for i in index]
+box = [min(xs) * T, min(zs) * T, (max(xs) + 1) * T, (max(zs) + 1) * T]
+json.dump({'o': [LAT0, LON0], 'T': T, 'box': box, 'tiles': index, 'places': pl, 'hoods': hoods,
+           'src': '© OpenStreetMap contributors (ODbL)'}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(big, open(os.path.join(OUT, 'big.json'), 'w'), separators=(',', ':'))
+
+# overview map
+try:
+    from PIL import Image, ImageDraw
+    S = 2048 / max(box[2] - box[0], box[3] - box[1])
+    im = Image.new('RGB', (int((box[2] - box[0]) * S) + 1, int((box[3] - box[1]) * S) + 1), (226, 221, 210)); d = ImageDraw.Draw(im)
+    P = lambda f: [((f[i] - box[0]) * S, (f[i + 1] - box[1]) * S) for i in range(0, len(f) - 1, 2)]
+    COL = {'water': (127, 179, 218), 'wood': (160, 196, 140), 'park': (176, 210, 150), 'sand': (238, 224, 180), 'farm': (220, 226, 190), 'pitch': (176, 210, 150), 'ind': (214, 206, 214), 'lot': (214, 210, 200)}
+    for k, f in big:
+        if len(f) >= 6: d.polygon(P(f), fill=COL.get(k, (210, 210, 200)))
+    for t in tiles.values():
+        for k, ni, f in t['a']:
+            if len(f) >= 6: d.polygon(P(f), fill=COL.get(k, (210, 210, 200)))
+    for t in tiles.values():
+        for r in sorted(t['r'], key=lambda r: -r[1] if r[1] != 99 else -100):
+            f = r[-1]; cls = r[1]
+            if cls == 99: d.line(P(f), fill=(127, 179, 218), width=2)
+            elif cls <= 5: d.line(P(f), fill=(255, 214, 120) if cls <= 1 else (255, 255, 255), width=3 if cls <= 2 else 2)
+            elif cls <= 9: d.line(P(f), fill=(250, 248, 242), width=1)
+    im.save(os.path.join(OUT, 'map.png'), optimize=True)
+except Exception as e:
+    print('map.png skipped', e)
+print('tiles', len(index), 'buildings', sum(i[2] for i in index), 'places', len(pl), 'big areas', len(big), 'bytes', sum(i[3] for i in index))
