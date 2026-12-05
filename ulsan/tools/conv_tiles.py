@@ -104,6 +104,18 @@ class H(osmium.SimpleHandler):
 
     def area(self, a):
         tg = a.tags
+        if 'building' in tg or 'building:part' in tg:
+            # every outer ring is its own building; inner rings are courtyards (kept as holes)
+            try:
+                for outer in a.outer_rings():
+                    pts = [xy(n.lat, n.lon) for n in outer][:-1]
+                    holes = []
+                    for inner in a.inner_rings(outer):
+                        hp = simp([xy(n.lat, n.lon) for n in inner][:-1], .3)
+                        if len(hp) >= 3 and abs(area2(hp)) > 20: holes.append(hp)
+                    if len(pts) >= 3: self.building(tg, pts, holes)
+            except Exception: pass
+            return
         try:
             ring = next(iter(a.outer_rings()))
             pts = [xy(n.lat, n.lon) for n in ring]
@@ -111,7 +123,23 @@ class H(osmium.SimpleHandler):
         if len(pts) < 4: return
         pts = pts[:-1]
         name = tg.get('name:ko') or tg.get('name')
-        if 'building' in tg or 'building:part' in tg:
+        k = None
+        for key in ('natural', 'landuse', 'leisure', 'amenity', 'water'):
+            if tg.get(key) in AREAS: k = AREAS[tg[key]]; break
+        if tg.get('waterway') == 'riverbank': k = 'water'
+        if not k: return
+        xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
+        span = max(max(xs) - min(xs), max(zs) - min(zs))
+        q = simp(pts, .8 if span < T else 4)
+        if len(q) < 3: return
+        if span > T * .9: big.append([k, fl(q)])
+        else:
+            cx, cz = sum(xs) / len(xs), sum(zs) / len(zs); t = tile(tkey(cx, cz)); t['a'].append([k, tname(t, name), fl(q)])
+        if name and k in ('park', 'water', 'sand'): places.append([name, k, round(sum(xs) / len(xs)), round(sum(zs) / len(zs))])
+
+    def building(self, tg, pts, holes):
+        name = tg.get('name:ko') or tg.get('name')
+        if True:
             if tg.get('building') in ('roof', 'no') or 'building:part' in tg and 'building' not in tg: return
             q = simp(pts, .3)
             if len(q) < 3: return
@@ -128,22 +156,11 @@ class H(osmium.SimpleHandler):
                                    'industrial': 6, 'warehouse': 6, 'factory': 6, 'school': 7, 'university': 7, 'hospital': 8, 'church': 1,
                                    'hotel': 3, 'public': 7, 'government': 7}.get(bt, 0)
             cx = sum(p[0] for p in q) / len(q); cz = sum(p[1] for p in q) / len(q)
-            t = tile(tkey(cx, cz)); t['b'].append([round(h, 1), kind, tname(t, name), fl(q)])
+            t = tile(tkey(cx, cz)); rec = [round(h, 1), kind, tname(t, name), fl(q)]
+            if holes: rec.append([fl(hp if area2(hp) < 0 else hp[::-1]) for hp in holes])   # holes wound opposite to the outline
+            t['b'].append(rec)
             if name and A > 400: places.append([name, 'building', round(cx), round(cz)])
             return
-        k = None
-        for key in ('natural', 'landuse', 'leisure', 'amenity', 'water'):
-            if tg.get(key) in AREAS: k = AREAS[tg[key]]; break
-        if tg.get('waterway') == 'riverbank': k = 'water'
-        if not k: return
-        xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
-        span = max(max(xs) - min(xs), max(zs) - min(zs))
-        q = simp(pts, .8 if span < T else 4)
-        if len(q) < 3: return
-        if span > T * .9: big.append([k, fl(q)])
-        else:
-            cx, cz = sum(xs) / len(xs), sum(zs) / len(zs); t = tile(tkey(cx, cz)); t['a'].append([k, tname(t, name), fl(q)])
-        if name and k in ('park', 'water', 'sand'): places.append([name, k, round(sum(xs) / len(xs)), round(sum(zs) / len(zs))])
 
 H().apply_file(SRC, locations=True, idx='flex_mem')
 
