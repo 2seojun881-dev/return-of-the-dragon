@@ -151,8 +151,11 @@ for ref, (c, x, z, cls, mid) in nodeuse.items():   # junctions of real roads get
 
 os.makedirs(os.path.join(OUT, 't'), exist_ok=True)
 index = []
+BX = [xy(35.73, 128.95), xy(35.32, 129.47)]   # the extract box: long ways that run out of it are cut off here
+def inbox(tx, tz): return BX[0][0] - T <= (tx + .5) * T <= BX[1][0] + T and BX[0][1] - T <= (tz + .5) * T <= BX[1][1] + T
+big = [a for a in big if any(inbox(math.floor(a[1][i] / T), math.floor(a[1][i + 1] / T)) for i in range(0, len(a[1]), 2))]
 for (tx, tz), t in tiles.items():
-    if not (t['b'] or t['r'] or t['a']): continue
+    if not (t['b'] or t['r'] or t['a']) or not inbox(tx, tz): continue
     t.pop('_n')
     s = json.dumps(t, ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(OUT, 't', f'{tx}_{tz}.json'), 'w').write(s)
