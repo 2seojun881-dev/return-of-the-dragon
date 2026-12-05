@@ -19,7 +19,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           pip install -q osmium pillow
       - name: 대한민국 OSM 받기
-        run: curl -fsSL -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -la kr.osm.pbf
+        run: curl -fsSL --retry 6 --retry-all-errors --retry-delay 15 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -la kr.osm.pbf
       - name: 울산만 자르기
         run: osmium extract -b 128.95,35.32,129.47,35.73 kr.osm.pbf -o ulsan.osm.pbf && ls -la ulsan.osm.pbf
       - name: 게임 타일 만들기
