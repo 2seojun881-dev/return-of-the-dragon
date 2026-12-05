@@ -20,6 +20,7 @@ ROADS = {'motorway': 0, 'trunk': 1, 'primary': 2, 'secondary': 3, 'tertiary': 4,
          'secondary_link': 5, 'tertiary_link': 5, 'unclassified': 6, 'residential': 7, 'living_street': 8, 'service': 9,
          'pedestrian': 10, 'footway': 11, 'path': 11, 'steps': 11, 'cycleway': 11, 'track': 12}
 LANE_DEF = {0: 6, 1: 6, 2: 6, 3: 4, 4: 2, 5: 1, 6: 2, 7: 2, 8: 1, 9: 1, 10: 0, 11: 0, 12: 1}
+LANE_OW = {0: 3, 1: 4, 2: 4, 3: 3, 4: 2, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1}   # one half of a divided road (e.g. 삼산로 = 4+4 lanes)
 LANE_W = 3.3
 AREAS = {'water': 'water', 'river': 'water', 'reservoir': 'water', 'basin': 'water', 'wood': 'wood', 'forest': 'wood', 'scrub': 'wood',
          'park': 'park', 'garden': 'park', 'grass': 'park', 'meadow': 'park', 'recreation_ground': 'park', 'pitch': 'pitch',
@@ -79,7 +80,7 @@ class H(osmium.SimpleHandler):
             r = [4 if tg['waterway'] == 'stream' else 14, 99, 0, 0, 0]
         else:
             lanes = num(tg.get('lanes')); ow = tg.get('oneway') in ('yes', '1', 'true') or tg.get('junction') == 'roundabout' or cls == 0
-            if lanes is None: lanes = LANE_DEF[cls] // (2 if ow and cls <= 4 else 1) or (1 if cls <= 9 else 0)
+            if lanes is None: lanes = (LANE_OW.get(cls, 1) if ow else LANE_DEF[cls]) or (1 if cls <= 9 else 0)
             lanes = int(max(0, min(12, lanes)))
             w_ = num(tg.get('width')) or (lanes * LANE_W + (1 if cls <= 4 and not ow else 0) if lanes else {10: 6, 11: 2.4, 12: 3}.get(cls, 3))
             layer = int(num(tg.get('layer')) or 0) if tg.get('bridge') or tg.get('tunnel') else 0
