@@ -182,11 +182,15 @@ for(const k of ['asphalt','curb','ground','area','roof','roofG','trad','tile'])M
 MAT.slab=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:0});MAT.canopy=new THREE.MeshStandardMaterial({color:0x3a3f44,roughness:.5,metalness:.4});
 
 /* ================= geometry helpers ================= */
+const facing=(a,b,c,n)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2];};
 class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=null;}
   col(){if(!this.c)this.c=[];return this.c;}
-  quad(a,b,c,d,n,uv,cl){const P=this.p,N=this.n,U=this.u;for(const [v,t] of [[a,uv[0]],[b,uv[1]],[c,uv[2]],[a,uv[0]],[c,uv[2]],[d,uv[3]]]){P.push(v[0],v[1],v[2]);N.push(n[0],n[1],n[2]);U.push(t[0],t[1]);if(cl)this.col().push(cl[0],cl[1],cl[2]);}}
-  quad4(a,b,c,d,n,uv,cs){const P=this.p,N=this.n,U=this.u,C=this.col();for(const [v,t,k] of [[a,uv[0],cs[0]],[b,uv[1],cs[1]],[c,uv[2],cs[2]],[a,uv[0],cs[0]],[c,uv[2],cs[2]],[d,uv[3],cs[3]]]){P.push(v[0],v[1],v[2]);N.push(n[0],n[1],n[2]);U.push(t[0],t[1]);C.push(k[0],k[1],k[2]);}}
-  tri(a,b,c,n,uv,cl){for(const [v,t] of [[a,uv[0]],[b,uv[1]],[c,uv[2]]]){this.p.push(v[0],v[1],v[2]);this.n.push(n[0],n[1],n[2]);this.u.push(t[0],t[1]);if(cl)this.col().push(cl[0],cl[1],cl[2]);}}
+  quad(a,b,c,d,n,uv,cl){if(facing(a,b,c,n)<0){[b,d]=[d,b];uv=[uv[0],uv[3],uv[2],uv[1]];}  /* wind every face so its front looks along its normal */
+    const P=this.p,N=this.n,U=this.u;for(const [v,t] of [[a,uv[0]],[b,uv[1]],[c,uv[2]],[a,uv[0]],[c,uv[2]],[d,uv[3]]]){P.push(v[0],v[1],v[2]);N.push(n[0],n[1],n[2]);U.push(t[0],t[1]);if(cl)this.col().push(cl[0],cl[1],cl[2]);}}
+  quad4(a,b,c,d,n,uv,cs){if(facing(a,b,c,n)<0){[b,d]=[d,b];uv=[uv[0],uv[3],uv[2],uv[1]];cs=[cs[0],cs[3],cs[2],cs[1]];}
+    const P=this.p,N=this.n,U=this.u,C=this.col();for(const [v,t,k] of [[a,uv[0],cs[0]],[b,uv[1],cs[1]],[c,uv[2],cs[2]],[a,uv[0],cs[0]],[c,uv[2],cs[2]],[d,uv[3],cs[3]]]){P.push(v[0],v[1],v[2]);N.push(n[0],n[1],n[2]);U.push(t[0],t[1]);C.push(k[0],k[1],k[2]);}}
+  tri(a,b,c,n,uv,cl){if(facing(a,b,c,n)<0){[b,c]=[c,b];uv=[uv[0],uv[2],uv[1]];}
+   for(const [v,t] of [[a,uv[0]],[b,uv[1]],[c,uv[2]]]){this.p.push(v[0],v[1],v[2]);this.n.push(n[0],n[1],n[2]);this.u.push(t[0],t[1]);if(cl)this.col().push(cl[0],cl[1],cl[2]);}}
   mesh(mat,shadow){if(!this.p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));if(this.c)g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);
     if(shadow){m.castShadow=shadow>1;m.receiveShadow=true;}m.matrixAutoUpdate=false;return m;}}
