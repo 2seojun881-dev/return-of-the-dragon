@@ -11,8 +11,12 @@
 //   /acct/logout   { tok }          → { ok }
 //   /acct/delete   { tok, pw }      → { ok }                  캐릭터와 저장을 지움
 //   /idle/start · /idle/stop · /idle/peek · /idle/health      자리 비움 사냥 (hunt.js)
+//   울산 드라이브: /ul/exists {name} · /ul/register {name,pw,gender,age} → {tok,me} · /ul/login {name,pw} → {tok,me}
+//                  /ul/me {tok} → {me} · /ul/logout {tok} · GET /ul/ws?tok=  (위치·채팅, ulsan.js)
 import { Hunt } from './hunt.js';
-export { Hunt };
+import { UlsanRoom } from './ulsan.js';
+import { hasBad } from './profanity.js';
+export { Hunt, UlsanRoom };
 
 const MAX_SAVE = 512 * 1024;
 const PBKDF2_ITER = 10000;   // Workers 무료 요금제의 CPU 시간 안에 들어가는 값
@@ -59,6 +63,22 @@ async function checkPw(env, name, pw) {   // → 'ok' | 'bad' | 'locked' | 'none
   await env.DB.prepare('UPDATE accounts SET fails = ?, lock_until = ? WHERE name = ?').bind(f >= 10 ? 0 : f, f >= 10 ? now + 600000 : 0, name).run();
   return 'bad';
 }
+const ulName = n => typeof n === 'string' && n.trim() === n && n.length >= 2 && n.length <= 8 && /^[가-힣a-zA-Z0-9_]+$/.test(n);
+async function ulSession(env, tok) {
+  if (typeof tok !== 'string' || tok.length !== 64) return null;
+  const s = await env.DB.prepare('SELECT name FROM ul_sessions WHERE tok = ?').bind(await sha256(tok)).first();
+  if (!s) return null;
+  const a = await env.DB.prepare('SELECT name, gender, age FROM ul_accounts WHERE name = ?').bind(s.name).first();
+  return a || null;
+}
+async function ulNewSession(env, name) {
+  const tok = randHex(32);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM ul_sessions WHERE name = ?').bind(name),
+    env.DB.prepare('INSERT INTO ul_sessions (tok, name, created) VALUES (?, ?, ?)').bind(await sha256(tok), name, Date.now()),
+  ]);
+  return tok;
+}
 const adminOk = async (env, pw) => !!env.ADMIN_HASH && same(await sha256('ignis-admin:' + pw), env.ADMIN_HASH);
 
 export default {
@@ -66,6 +86,13 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const path = new URL(req.url).pathname;
     if (path === '/health') return json(req, 200, { ok: true });
+    if (path === '/ul/ws') {   // 울산 드라이브 접속자 방: the token decides who you are
+      const tok = new URL(req.url).searchParams.get('tok') || '';
+      const me = await ulSession(env, tok);
+      if (!me) return new Response('session', { status: 401 });
+      const stub = env.ULSAN.get(env.ULSAN.idFromName('ulsan'));
+      return stub.fetch(new Request('https://room/ws?name=' + encodeURIComponent(me.name) + '&g=' + me.gender, req));
+    }
     if (path.startsWith('/idle/')) {   // 자리 비움 사냥: one Durable Object runs every hunting character
       const body = req.method === 'POST' ? await req.text() : '{}';
       if (body.length > 32768) return json(req, 413, { error: 'too large' });
@@ -79,6 +106,44 @@ export default {
     if (!b || typeof b !== 'object') return json(req, 400, { error: 'bad json' });
     try {
       switch (path) {
+        case '/ul/exists': {
+          if (!ulName(b.name)) return json(req, 200, { exists: false });
+          return json(req, 200, { exists: !!(await env.DB.prepare('SELECT 1 FROM ul_accounts WHERE name = ?').bind(b.name).first()) });
+        }
+        case '/ul/register': {
+          if (!ulName(b.name)) return json(req, 400, { error: 'name' });
+          if (hasBad(b.name)) return json(req, 400, { error: 'badname' });
+          if (!okPw(b.pw)) return json(req, 400, { error: 'pw' });
+          const g = b.gender === 'f' ? 'f' : b.gender === 'm' ? 'm' : null, age = Math.round(+b.age);
+          if (!g) return json(req, 400, { error: 'gender' });
+          if (!(age >= 7 && age <= 99)) return json(req, 400, { error: 'age' });
+          const salt = randHex(16), hash = await pwHash(b.pw, salt);
+          const r = await env.DB.prepare('INSERT OR IGNORE INTO ul_accounts (name, salt, hash, gender, age, created) VALUES (?, ?, ?, ?, ?, ?)').bind(b.name, salt, hash, g, age, Date.now()).run();
+          if (!r.meta.changes) return json(req, 409, { error: 'taken' });
+          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: g, age } });
+        }
+        case '/ul/login': {
+          if (!ulName(b.name) || !okPw(b.pw)) return json(req, 400, { error: 'bad' });
+          const a = await env.DB.prepare('SELECT salt, hash, gender, age, fails, lock_until FROM ul_accounts WHERE name = ?').bind(b.name).first();
+          if (!a) return json(req, 404, { error: 'none' });
+          const now = Date.now();
+          if (a.lock_until > now) return json(req, 429, { error: 'locked' });
+          if (!same(await pwHash(b.pw, a.salt), a.hash)) {
+            const f = a.fails + 1;
+            await env.DB.prepare('UPDATE ul_accounts SET fails = ?, lock_until = ? WHERE name = ?').bind(f >= 10 ? 0 : f, f >= 10 ? now + 600000 : 0, b.name).run();
+            return json(req, 403, { error: 'pw' });
+          }
+          if (a.fails) await env.DB.prepare('UPDATE ul_accounts SET fails = 0 WHERE name = ?').bind(b.name).run();
+          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: a.gender, age: a.age } });
+        }
+        case '/ul/me': {
+          const me = await ulSession(env, b.tok);
+          return me ? json(req, 200, { me }) : json(req, 401, { error: 'session' });
+        }
+        case '/ul/logout': {
+          if (typeof b.tok === 'string' && b.tok.length === 64) await env.DB.prepare('DELETE FROM ul_sessions WHERE tok = ?').bind(await sha256(b.tok)).run();
+          return json(req, 200, { ok: true });
+        }
         case '/acct/exists': {
           if (!okName(b.name)) return json(req, 200, { exists: false });
           const r = await env.DB.prepare('SELECT 1 FROM accounts WHERE name = ?').bind(b.name).first();

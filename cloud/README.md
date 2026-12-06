@@ -26,3 +26,9 @@ npm i -g wrangler@4
 wrangler d1 migrations apply rotd --local   # database_id 자리에 아무 UUID
 wrangler dev --local
 ```
+
+## 울산 드라이브 (`/ul/*`, `ulsan.js`, `profanity.js`)
+- 캐릭터(이름·성별·나이·비밀번호)는 `ul_accounts`, 접속 토큰은 `ul_sessions` (용의 귀환 계정과 따로)
+- `GET /ul/ws?tok=` WebSocket 하나로 접속한 사람끼리 위치와 채팅을 주고받습니다 (Durable Object `UlsanRoom`)
+- 욕설·비속어는 서버에서 걸러서 보내지 않습니다 (띄어쓰기·숫자·특수문자를 끼워도 걸림). 캐릭터 이름에도 같은 검사
+- 채팅은 10초에 5개까지, 한 번에 80자까지

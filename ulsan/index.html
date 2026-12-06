@@ -52,6 +52,20 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #title{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;color:#fff;padding:16px;background:linear-gradient(#5d8fc2,#a9c9e3 55%,#cfc8bb 55.2%,#8d9097)}
 #title h1{margin:0;font:400 clamp(40px,10vw,84px)/1 'Black Han Sans';letter-spacing:-.02em;text-shadow:0 3px 12px rgba(0,0,0,.35)}
 #title p{margin:10px 0 0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+#title{overflow:auto}#tbox{width:min(360px,92vw);padding:18px 0}
+#title h1{font-size:clamp(64px,16vw,120px)!important}
+@media (max-height:500px){#title{place-items:start center}#title h1{font-size:54px!important}#tabs{margin:8px 0 6px}#fAcc{gap:6px;padding:10px}#fAcc input:not([type=radio]){padding:7px 10px}}
+#tabs{display:flex;gap:6px;margin:14px 0 10px;justify-content:center}#tabs button{flex:1;border:2px solid #fff;background:rgba(255,255,255,.15);color:#fff;font:900 14px 'Noto Sans KR';padding:9px 0;border-radius:22px;cursor:pointer}#tabs button.on{background:#fff;color:#1b4f9c}
+#fAcc{display:flex;flex-direction:column;gap:9px;text-align:left;background:rgba(15,25,40,.35);padding:14px;border-radius:16px}
+#fAcc label{display:flex;flex-direction:column;gap:4px;font:700 13px 'Noto Sans KR'}#fAcc input:not([type=radio]){font:700 16px 'Noto Sans KR';padding:10px 12px;border-radius:10px;border:0;color:#1d2228}
+#fAcc .row{display:flex;gap:14px;align-items:center;font:700 13px 'Noto Sans KR'}#fAcc .rb{flex-direction:row!important;align-items:center;gap:5px!important;font-size:15px!important}
+#aMsg{min-height:18px;font:700 13px 'Noto Sans KR';color:#ffe08a;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#go{margin-top:2px!important;width:100%}#goSolo{border:0;background:none;color:#fff;font:700 13px 'Noto Sans KR';text-decoration:underline;cursor:pointer;opacity:.85}
+#chat{position:fixed;z-index:4;left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 92px);width:min(300px,42vw);display:flex;flex-direction:column;gap:5px;pointer-events:none}
+#clog{max-height:30vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font:700 12.5px/1.35 'Noto Sans KR';color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#clog div{background:rgba(0,0,0,.28);padding:2px 7px;border-radius:7px;align-self:flex-start;max-width:100%;word-break:break-all}#clog b{color:#ffd34d}#clog .sys{color:#bfe3ff}#clog .err{color:#ff9d9d}
+#cform{display:flex;gap:4px;pointer-events:auto}#cin{flex:1;min-width:0;font:700 14px 'Noto Sans KR';padding:7px 10px;border-radius:16px;border:2px solid rgba(0,0,0,.4);background:rgba(255,255,255,.9)}#csend{border:2px solid rgba(0,0,0,.5);border-radius:16px;background:#fff;font:900 12px 'Noto Sans KR';padding:0 10px}
+#cwho{font:700 11px 'Noto Sans KR';color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #go{margin-top:18px;border:3px solid #fff;background:var(--blue);color:#fff;font:400 22px/1 'Black Han Sans';padding:14px 38px;border-radius:40px;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 #go:disabled{opacity:.6}
 #prog{width:min(280px,70vw);height:6px;margin:14px auto 0;border-radius:3px;background:rgba(0,0,0,.25);overflow:hidden}
@@ -70,7 +84,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 <div id="pad"><div id="flyUD" hidden><button class="pb" id="bUp" type="button" aria-label="위로">▲</button><button class="pb" id="bDn" type="button" aria-label="아래로">▼</button></div><button class="pb" id="bFly" type="button" hidden>날기</button><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
 <div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button></div>
 <div id="map" hidden><canvas id="mapc"></canvas><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
-<div id="title"><div><h1>울산 드라이브</h1><p>울산광역시의 실제 거리를 달려 보세요 · 삼산동 현대백화점 사거리에서 출발</p><div id="prog"><i id="progi"></i></div><button id="go" type="button" disabled>불러오는 중…</button></div></div>
+<div id="title"><div id="tbox"><h1>울산</h1><div id="prog"><i id="progi"></i></div>
+<div id="tabs"><button type="button" id="tNew" class="on">캐릭터 만들기</button><button type="button" id="tLog">로그인</button></div>
+<form id="fAcc" autocomplete="on" onsubmit="return false">
+ <label>캐릭터 이름<input id="iName" maxlength="8" autocomplete="username" placeholder="2~8자 (한글·영문·숫자)" required></label>
+ <div id="newOnly"><div class="row"><span>성별</span><label class="rb"><input type="radio" name="g" value="m" checked>남자</label><label class="rb"><input type="radio" name="g" value="f">여자</label></div>
+ <label>나이<input id="iAge" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 20"></label></div>
+ <label>비밀번호<input id="iPw" type="password" maxlength="32" autocomplete="current-password" placeholder="4자 이상" required></label>
+ <div id="aMsg" role="status"></div>
+ <button id="go" type="submit" disabled>불러오는 중…</button>
+ <button id="goSolo" type="button">로그인 없이 둘러보기</button>
+</form></div></div>
+<div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="80" placeholder="채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form><div id="cwho"></div></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보 · 지형: Copernicus DEM · 차로: 국가교통정보센터</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -982,7 +1007,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   sky.position.copy(camera.position);sky.material.uniforms.t.value=now/1000;
   groundUpdate(F);spinWheel(dt);if(HOLES_DIRTY)drawHoles();WATER_N.offset.set(now*.00002,now*.000013);
   sun.position.set(F.x-80,140,F.z+60);sun.target.position.set(F.x,0,F.z);
-  updTraffic(dt);pedUpdate(dt);updSignals();
+  updTraffic(dt);pedUpdate(dt);updSignals();netUpdate(dt);
   slow-=dt;if(slow<=0){slow=.35;streamTiles(false);const h=hoodAt(F.x,F.z);if(h!==curHood){curHood=h;$('#hood').textContent=h;const b=$('#banner');b.textContent=h;b.classList.add('on');clearTimeout(hoodT);hoodT=setTimeout(()=>b.classList.remove('on'),2200);}
     $('#road').textContent=roadAt(F.x,F.z);save();}
   drawMini();farCam.position.copy(camera.position);farCam.quaternion.copy(camera.quaternion);if(farCam.aspect!==camera.aspect||farCam.fov!==camera.fov){farCam.aspect=camera.aspect;farCam.fov=camera.fov;farCam.updateProjectionMatrix();}
@@ -991,8 +1016,43 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 let SHAKE=0,CAMIN=0;
 function save(){try{localStorage.setItem('ul.pos',JSON.stringify([WALK.x,WALK.z,WALK.face]));}catch(e){}}
 
+/* ================= account + chat (api.faceforking.com) ================= */
+const API=new URLSearchParams(location.search).get('api')||'https://api.faceforking.com';const ACC={tok:null,me:null,ws:null,others:new Map()};
+const apiPost=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(async r=>{let j={};try{j=await r.json();}catch(e){}return [r.status,j];});
+const ERRS={name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
+function chatLine(n,m,cls){const d=document.createElement('div');if(cls)d.className=cls;if(n){const b=document.createElement('b');b.textContent=n+': ';d.append(b);}d.append(document.createTextNode(m));const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
+function tagSprite(text,bubble){const c=document.createElement('canvas');c.width=512;c.height=bubble?160:64;const g=c.getContext('2d');g.font=(bubble?'700 34px':'900 36px')+' "Noto Sans KR",sans-serif';
+  if(bubble){const lines=[];let cur='';for(const ch of text){if(g.measureText(cur+ch).width>460){lines.push(cur);cur='';}cur+=ch;}lines.push(cur);const L=lines.slice(0,3),w=Math.min(500,Math.max(...L.map(l=>g.measureText(l).width))+30),h=L.length*42+22;
+    g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect?g.roundRect((512-w)/2,160-h,w,h,18):g.rect((512-w)/2,160-h,w,h);g.fill();g.fillStyle='#1d2228';g.textAlign='center';L.forEach((l,i)=>g.fillText(l,256,160-h+42+i*42-8));}
+  else{g.textAlign='center';g.lineWidth=7;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(text,256,46);g.fillStyle='#fff';g.fillText(text,256,46);}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(bubble?5:4,bubble?1.56:.5,1);sp.renderOrder=10;return sp;}
+function otherAvatar(n,g){const G=new THREE.Group(),cm=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8,vertexColors:true}),top=cm(g==='f'?0xd9577a:0x3a6ea5),pant=cm(0x2b2f36);
+  const m=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;G.add(o);return o;};
+  const l1=m(HUM.legG,pant,-.095,.9,0),l2=m(HUM.legG,pant,.095,.9,0);m(HUM.torso,top,0,.88,0);m(HUM.armG,top,-.225,1.45,0);m(HUM.armG,top,.225,1.45,0);m(HUM.headG,HM.skin,0,1.66,0);m(HUM.hair,HM.hair,0,1.66,0);
+  const tag=tagSprite(n);tag.position.y=2.25;G.add(tag);scene.add(G);return {g:G,l1,l2,x:0,z:0,y:0,h:0,tx:0,tz:0,ty:0,th:0,ph:0,bub:null,bt:0};}
+function netConnect(){if(!ACC.tok)return;let ws;try{ws=new WebSocket(API.replace('https','wss')+'/ul/ws?tok='+ACC.tok);}catch(e){return;}ACC.ws=ws;
+  ws.onopen=()=>{chatLine('','서버에 연결됐어요. 접속한 사람끼리 채팅할 수 있어요','sys');};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
+    if(m.t==='hi'){for(const c of m.recent||[])chatLine(c.n,c.m,c.sys?'sys':'');for(const p of m.list||[])netPos(p);}
+    else if(m.t==='p')netPos(m);
+    else if(m.t==='c'){chatLine(m.n,m.m,m.sys?'sys':'');const o=ACC.others.get(m.n);const tgt=m.n===ACC.me.name?{g:WALK.g,me:1}:o;if(tgt&&!m.sys){const bb=tgt.bub;if(bb)bb.parent&&bb.parent.remove(bb);const sp=tagSprite(m.m,1);sp.position.y=3.2;tgt.g.add(sp);if(tgt.me){WALK.bub=sp;WALK.bt=6;}else{tgt.bub=sp;tgt.bt=6;}}}
+    else if(m.t==='bye'){const o=ACC.others.get(m.n);if(o){scene.remove(o.g);ACC.others.delete(m.n);}}
+    else if(m.t==='no')chatLine('',m.why==='bad'?'욕설·비속어는 보낼 수 없어요':m.why==='fast'?'너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요':m.why==='dup'?'다른 기기에서 같은 캐릭터로 접속해서 연결이 끊겼어요':'보낼 수 없어요','err');
+    netWho();};
+  ws.onclose=ev=>{ACC.ws=null;for(const o of ACC.others.values())scene.remove(o.g);ACC.others.clear();netWho();if(ev.code===4001)return;setTimeout(netConnect,5000);};}
+function netPos(p){if(!ACC.me||p.n===ACC.me.name)return;let o=ACC.others.get(p.n);if(!o){o=otherAvatar(p.n,p.g);o.x=o.tx=p.x;o.z=o.tz=p.z;o.y=o.ty=p.y;ACC.others.set(p.n,o);}o.tx=p.x;o.tz=p.z;o.ty=p.y;o.th=p.h;o.seen=performance.now();}
+function netWho(){$('#cwho').textContent=ACC.ws?'접속 중 '+(ACC.others.size+1)+'명':'연결 끊김 · 다시 연결하는 중';}
+let netT=0;function netUpdate(dt){if(WALK.bub){WALK.bt-=dt;if(WALK.bt<=0){WALK.bub.parent&&WALK.bub.parent.remove(WALK.bub);WALK.bub=null;}}
+  for(const o of ACC.others.values()){const k=Math.min(1,dt*8),dx=o.tx-o.x,dz=o.tz-o.z,mv=Math.hypot(dx,dz);o.x+=dx*k;o.z+=dz*k;o.y+=(o.ty-o.y)*k;let dh=o.th-o.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));o.h+=dh*k;
+    o.g.position.set(o.x,o.y,o.z);o.g.rotation.y=o.h;o.ph+=mv*dt*30;const sw=Math.min(1,mv*4)*Math.sin(o.ph);o.l1.rotation.x=sw*.6;o.l2.rotation.x=-sw*.6;
+    if(o.bub){o.bt-=dt;if(o.bt<=0){o.g.remove(o.bub);o.bub=null;}}}
+  netT-=dt;if(netT<=0&&ACC.ws&&ACC.ws.readyState===1){netT=.2;ACC.ws.send(JSON.stringify({t:'p',x:+WALK.x.toFixed(1),z:+WALK.z.toFixed(1),y:+(WALK.yy||0).toFixed(1),h:+WALK.g.rotation.y.toFixed(2),f:WALK.fly?1:0}));}}
+$('#cform').onsubmit=()=>{const t=$('#cin').value.trim();if(!t)return false;if(!ACC.ws||ACC.ws.readyState!==1){chatLine('','서버에 연결되지 않았어요','err');return false;}ACC.ws.send(JSON.stringify({t:'c',m:t}));$('#cin').value='';$('#cin').blur();return false;};
+$('#cin').addEventListener('keydown',e=>e.stopPropagation());$('#cin').addEventListener('keyup',e=>e.stopPropagation());
+let accMode='new';
+for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMode=md;$('#tNew').classList.toggle('on',md==='new');$('#tLog').classList.toggle('on',md==='log');$('#newOnly').hidden=md!=='new';$('#iPw').autocomplete=md==='new'?'new-password':'current-password';$('#aMsg').textContent='';if(!$('#go').disabled)$('#go').textContent=md==='new'?'만들고 시작':'로그인';};
 /* ================= boot ================= */
-window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
+window.__ulAcc=ACC;window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
 async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(!onp||!r.body)return r.json();const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;onp(n);}const a=new Uint8Array(n);let o=0;for(const c of ch){a.set(c,o);o+=c.length;}return JSON.parse(new TextDecoder().decode(a));}
 (async()=>{applyGfx();setUI();
   try{IDX=await getJSON('data/index.json?t='+Date.now(),n=>{$('#progi').style.width=Math.min(40,n/40000)+'%';});BIG=await getJSON('data/big.json',n=>{$('#progi').style.width=(40+Math.min(40,n/60000))+'%';});}
@@ -1002,9 +1062,21 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   
   let start=null;try{start=JSON.parse(localStorage.getItem('ul.pos'));}catch(e){}
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞
-  $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent='출발';
-  $('#go').onclick=()=>{audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
-    if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}};
+  $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent=accMode==='new'?'만들고 시작':'로그인';
+  const startGame=()=>{audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
+    if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}
+    if(ACC.me){$('#chat').hidden=false;$('#hood').textContent=ACC.me.name;netConnect();netWho();}};
+  try{const sv=JSON.parse(localStorage.getItem('ul.acc')||'null');if(sv&&sv.tok){apiPost('/ul/me',{tok:sv.tok}).then(([st,j])=>{if(st===200&&j.me){ACC.tok=sv.tok;ACC.me=j.me;$('#iName').value=j.me.name;$('#tLog').click();$('#aMsg').textContent=j.me.name+'(으)로 로그인되어 있어요 · 시작을 누르세요';$('#go').textContent='시작';}}).catch(()=>{});}}catch(e){}
+  $('#go').onclick=async()=>{if(ACC.me&&ACC.tok&&$('#go').textContent==='시작'){startGame();return;}
+    const name=$('#iName').value.trim(),pw=$('#iPw').value,msg=$('#aMsg');
+    if(!/^[가-힣a-zA-Z0-9_]{2,8}$/.test(name)){msg.textContent=ERRS.name;return;}if(pw.length<4){msg.textContent='비밀번호는 4자 이상으로 해 주세요';return;}
+    let body={name,pw},path='/ul/login';
+    if(accMode==='new'){const g=(document.querySelector('input[name=g]:checked')||{}).value,age=+$('#iAge').value;if(!(age>=7&&age<=99)){msg.textContent=ERRS.age;return;}body=Object.assign(body,{gender:g,age});path='/ul/register';}
+    $('#go').disabled=true;msg.textContent='서버에 연결하는 중…';
+    try{const [st,j]=await apiPost(path,body);if(st===200&&j.tok){ACC.tok=j.tok;ACC.me=j.me;try{localStorage.setItem('ul.acc',JSON.stringify({tok:j.tok}));}catch(e){}startGame();}else msg.textContent=ERRS[j.error]||'잠시 뒤에 다시 해 주세요';}
+    catch(e){msg.textContent='서버에 연결할 수 없어요. 「로그인 없이 둘러보기」로 시작할 수 있어요';}
+    $('#go').disabled=false;};
+  $('#goSolo').onclick=()=>{ACC.me=null;ACC.tok=null;startGame();};
 })();
 }
 </script>

@@ -25,3 +25,12 @@ class_name = "Hunt"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hunt"]
+
+# 울산 드라이브 접속자 방 (ulsan.js)
+[[durable_objects.bindings]]
+name = "ULSAN"
+class_name = "UlsanRoom"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["UlsanRoom"]
