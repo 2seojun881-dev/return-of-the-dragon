@@ -118,7 +118,7 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
 <div class="hud" id="spd"><b id="kmh">0</b><small>km/h</small></div>
 <div id="joy"><i></i></div>
 <div id="pad"><div id="flyUD" hidden><button class="pb" id="bUp" type="button" aria-label="위로">▲</button><button class="pb" id="bDn" type="button" aria-label="아래로">▼</button></div><button class="pb" id="bFly" type="button" hidden>날기</button><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
-<div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button><button class="pb" id="bOri" type="button" title="세로·가로 화면 바꾸기">⟲ 세로</button></div>
+<div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button><button class="pb" id="bOri" type="button" title="세로·가로 화면 바꾸기">⟲ 세로</button><button class="pb" id="bInst2" type="button" hidden>📲 앱 설치</button></div>
 <div id="map" hidden><canvas id="mapc"></canvas><div id="mapAttr">지도 © OpenStreetMap 기여자 · 건물 국토교통부 GIS건물통합정보 · 지형 Copernicus DEM · 차로 국가교통정보센터</div><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
 <div id="title"><div id="tbox"><h1>울산소통</h1><div id="prog"><i id="progi"></i></div>
 <div id="tabs"><button type="button" id="tNew" class="on">캐릭터 만들기</button><button type="button" id="tLog">로그인</button></div>
@@ -131,8 +131,8 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
  <label class="rb" id="geoL"><input type="checkbox" id="iGeo"><span>내 실제 위치 사용에 동의해요<br><small>현재 위치에서 시작 · 📍 실제 위치 전송</small></span></label>
  <div id="aMsg" role="status"></div>
  <button id="go" type="submit" disabled>불러오는 중…</button>
- <button id="goSolo" type="button">로그인 없이 둘러보기</button>
  <button id="bInstall" type="button" hidden>📲 휴대폰 바탕화면에 앱으로 설치</button>
+ <button id="goSolo" type="button">로그인 없이 둘러보기</button>
 </form></div></div>
 <div id="iosHelp" hidden><div><b>📲 아이폰에 앱으로 설치</b><br>1. 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요<br>2. <b>「홈 화면에 추가」</b>를 눌러요<br>3. 오른쪽 위 <b>「추가」</b>를 누르면 바탕화면에 울산소통 아이콘이 생겨요<br><small>※ Safari에서만 돼요. 인스타 안이라면 ⋯ → 「Safari로 열기」 먼저</small><button type="button" id="iosOk">알겠어요</button></div></div>
 <div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="120" placeholder="전체 채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form>
@@ -1200,14 +1200,14 @@ for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMod
 /* 📲 install as an app: Chrome's install prompt, the iPhone home-screen steps, or leave the Instagram/Kakao in-app browser first */
 let INSTALL_EVT=null;const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;$('#bInstall').hidden=false;if(new URLSearchParams(location.search).get('install')==='1')$('#bInstall').classList.add('pulse');});
-addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('바탕화면에 울산소통이 설치됐어요');});
-if(!STANDALONE){$('#bInstall').hidden=false;if('serviceWorker' in navigator&&!/Instagram|FBAN|FBAV|KAKAOTALK/i.test(navigator.userAgent))navigator.serviceWorker.register('sw.js').catch(()=>{});}
+addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;$('#bInst2').hidden=true;toast('바탕화면에 울산소통이 설치됐어요');});
+if(!STANDALONE){$('#bInstall').hidden=false;$('#bInst2').hidden=false;if('serviceWorker' in navigator&&!/Instagram|FBAN|FBAV|KAKAOTALK/i.test(navigator.userAgent))navigator.serviceWorker.register('sw.js').catch(()=>{});}
 $('#bInstall').onclick=async()=>{const ua=navigator.userAgent,inapp=/Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(|Line\/|DaumApps/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua);
   if(inapp){if(/Android/.test(ua)){const u=(location.origin+location.pathname).replace(/^https?:\/\//,'');location.href='intent://'+u+'?install=1#Intent;scheme=https;package=com.android.chrome;end';}else{$('#iosHelp').hidden=false;toast('먼저 오른쪽 위 ⋯ → 「Safari로 열기」를 눌러 주세요');}return;}
   if(INSTALL_EVT){INSTALL_EVT.prompt();const r=await INSTALL_EVT.userChoice.catch(()=>null);INSTALL_EVT=null;if(r&&r.outcome==='accepted')$('#bInstall').hidden=true;return;}
   if(ios){$('#iosHelp').hidden=false;return;}
   toast('브라우저 메뉴 ⋮ → 「홈 화면에 추가」 또는 「앱 설치」를 눌러 주세요');};
-$('#iosOk').onclick=()=>{$('#iosHelp').hidden=true;};
+$('#iosOk').onclick=()=>{$('#iosHelp').hidden=true;};$('#bInst2').onclick=()=>$('#bInstall').onclick();
 /* ================= boot ================= */
 window.__ulAcc=ACC;window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
 async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(!onp||!r.body)return r.json();const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;onp(n);}const a=new Uint8Array(n);let o=0;for(const c of ch){a.set(c,o);o+=c.length;}return JSON.parse(new TextDecoder().decode(a));}
