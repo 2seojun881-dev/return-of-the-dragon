@@ -157,9 +157,11 @@ class H(osmium.SimpleHandler):
             lanes = int(max(0, min(12, lanes)))
             w_ = num(tg.get('width')) or (lanes * LANE_W + (1 if cls <= 4 and not ow else 0) if lanes else {10: 6, 11: 2.4, 12: 3}.get(cls, 3))
             layer = int(num(tg.get('layer')) or 0) if tg.get('bridge') or tg.get('tunnel') else 0
-            if tg.get('tunnel') in ('yes', 'building_passage'): return   # skip tunnels
-            bridge = tg.get('bridge') not in (None, 'no')
-            if bridge: layer = max(1, layer)          # layer > 0 now always means a bridge / flyover deck
+            if tg.get('tunnel') == 'building_passage': return
+            bridge = tg.get('bridge') not in (None, 'no'); tunnel = tg.get('tunnel') not in (None, 'no')
+            if bridge: layer = max(1, layer)          # layer > 0: bridge / flyover deck
+            elif tunnel: layer = min(-1, layer)       # layer < 0: underpass (지하차도) / tunnel
+            else: layer = 0
             r = [round(w_, 1), cls, lanes, 1 if ow else 0, layer]
             last = len(refs) - 1
             for i, (ref, (x, z)) in enumerate(zip(refs, pts)):
@@ -168,7 +170,7 @@ class H(osmium.SimpleHandler):
                 u[0] += 1; u[3] = min(u[3], cls)
                 if 0 < i < last: u[4] = 1   # the road runs through this node
         p = simp(pts, .6)
-        if cls is not None and r[4] > 0:            # bridges are emitted after all ways are read, so connected decks can share one profile
+        if cls is not None and r[4] != 0:           # bridges and tunnels are emitted after all ways are read, so connected decks can share one profile
             bridges.append((r, name, p, refs[0], refs[-1])); return
         emit_way(r, name, p, None)
 
