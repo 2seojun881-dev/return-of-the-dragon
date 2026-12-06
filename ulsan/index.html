@@ -1067,7 +1067,7 @@ function save(){try{localStorage.setItem('ul.pos',JSON.stringify([WALK.x,WALK.z,
 const DEVK=(()=>{try{let k=localStorage.getItem('ul.dev');if(!k){k=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ul.dev',k);}return k;}catch(e){return '';}})();
 const API=new URLSearchParams(location.search).get('api')||'https://api.faceforking.com';const ACC={tok:null,me:null,ws:null,others:new Map()};
 const apiPost=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(async r=>{let j={};try{j=await r.json();}catch(e){}return [r.status,j];});
-const ERRS={reserved:'그 이름은 운영자용이에요',device:'운영자 계정은 처음 만든 휴대폰에서만 접속할 수 있어요',name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
+const ERRS={reserved:'그 이름은 운영자용이에요',device:/Instagram|FBAN|FBAV|KAKAOTALK|NAVER|Line\//i.test(navigator.userAgent)?'운영자 계정은 처음 만든 브라우저(크롬 등)에서만 접속돼요. 오른쪽 위 ⋮ → 「다른 브라우저로 열기」를 눌러 주세요':'운영자 계정은 처음 만든 휴대폰·브라우저에서만 접속할 수 있어요',name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
 /* real location (only with the player's consent): the phone's GPS, converted to map metres */
 const GEO={ok:false,pos:null,at:0};try{GEO.ok=localStorage.getItem('ul.geo')==='1';}catch(e){}
 function geoXY(lat,lon){const KX=111320*Math.cos(35.5394*Math.PI/180);return [(lon-129.3114)*KX,-(lat-35.5394)*110540];}
