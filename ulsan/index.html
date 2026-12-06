@@ -66,6 +66,27 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #clog div{background:rgba(0,0,0,.28);padding:2px 7px;border-radius:7px;align-self:flex-start;max-width:100%;word-break:break-all}#clog b{color:#ffd34d}#clog .sys{color:#bfe3ff}#clog .err{color:#ff9d9d}
 #cform{display:flex;gap:4px;pointer-events:auto}#cin{flex:1;min-width:0;font:700 14px 'Noto Sans KR';padding:7px 10px;border-radius:16px;border:2px solid rgba(0,0,0,.4);background:rgba(255,255,255,.9)}#csend{border:2px solid rgba(0,0,0,.5);border-radius:16px;background:#fff;font:900 12px 'Noto Sans KR';padding:0 10px}
 #cwho{font:700 11px 'Noto Sans KR';color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#clog .loc{cursor:pointer;pointer-events:auto;color:#bff3c8;text-decoration:underline}#clog .gd{color:#9fd0ff;font-weight:900}#clog .gd.f{color:#ffb3cf}
+#cbtns{display:flex;gap:4px;pointer-events:auto}#cbtns button{position:relative;border:2px solid rgba(0,0,0,.45);border-radius:14px;background:rgba(255,255,255,.92);font:900 11.5px 'Noto Sans KR';padding:4px 9px}
+#cBadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#e5322d;color:#fff;font:900 10px/16px sans-serif;font-style:normal;padding:0 3px}
+#rooms{position:fixed;inset:0;z-index:7;background:rgba(10,14,20,.55);display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top,0px)) 10px}
+#rbox{width:min(440px,96vw);height:min(560px,92vh);background:#b2c7d9;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;font-family:'Noto Sans KR',sans-serif}
+#rlist,#rview{display:flex;flex-direction:column;flex:1;min-height:0}#rlist[hidden],#rview[hidden]{display:none}
+.rhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#a3b9cc}.rhead b{flex:1;font-size:16px;color:#1d2228;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rhead button{border:0;background:none;font:900 18px sans-serif;cursor:pointer;color:#1d2228}#rLeave{font:700 12px 'Noto Sans KR'!important;background:rgba(255,255,255,.6)!important;border-radius:12px;padding:4px 10px}
+#rtabs{display:flex;gap:5px;padding:8px 10px 4px}#rtabs button{flex:1;border:0;border-radius:14px;padding:7px 0;background:rgba(255,255,255,.55);font:900 12.5px 'Noto Sans KR'}#rtabs button.on{background:#fee500}
+#rSearch{margin:4px 10px;padding:8px 11px;border-radius:12px;border:0;font:700 14px 'Noto Sans KR'}
+#rItems{flex:1;overflow-y:auto;padding:4px 10px 10px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.ritem{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.ritem b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ritem small{color:#6b7480;font-weight:700}.ritem .new{background:#e5322d;color:#fff;border-radius:9px;padding:1px 6px;font:900 10px sans-serif}
+.rempty{color:#3d4650;text-align:center;font-weight:700;padding:30px 0}
+#rNew{display:flex;flex-direction:column;gap:8px;padding:10px}#rNew[hidden]{display:none}#rNew label{display:flex;flex-direction:column;gap:3px;font:700 13px 'Noto Sans KR'}#rNew input,#rNew select{padding:9px 11px;border-radius:10px;border:0;font:700 15px 'Noto Sans KR'}#rnGo{border:0;border-radius:12px;background:#fee500;padding:10px;font:900 15px 'Noto Sans KR'}
+#rPush{margin:6px 10px 10px;border:0;border-radius:12px;background:rgba(255,255,255,.7);padding:8px;font:700 12px 'Noto Sans KR'}
+#rmsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;touch-action:pan-y}
+.rm{display:flex;flex-direction:column;align-items:flex-start;max-width:80%}.rm.me{align-self:flex-end;align-items:flex-end}.rm .who{font:700 11px 'Noto Sans KR';color:#3d4650;margin:0 4px 2px}
+.rm .bub{background:#fff;border-radius:4px 14px 14px 14px;padding:7px 10px;font:500 14px/1.4 'Noto Sans KR';word-break:break-all}.rm.me .bub{background:#fee500;border-radius:14px 4px 14px 14px}.rm .t{font:600 10px sans-serif;color:#556;margin:1px 4px}
+.rm.sys{align-self:center;max-width:100%}.rm.sys .bub{background:rgba(0,0,0,.18);color:#fff;font-size:12px;border-radius:10px}
+.bub .loc{display:block;margin-top:4px;color:#1b6fd1;font-weight:800;cursor:pointer;text-decoration:underline}
+#rform{display:flex;gap:5px;padding:8px;background:#fff}#rform input{flex:1;min-width:0;border:0;background:#f1f3f5;border-radius:16px;padding:9px 12px;font:600 15px 'Noto Sans KR'}#rform button{border:0;border-radius:14px;background:#fee500;font:900 13px 'Noto Sans KR';padding:0 12px}#rLoc{background:#e8eef5!important}
+#toast{position:fixed;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);background:rgba(20,24,30,.9);color:#fff;font:700 13px 'Noto Sans KR';padding:8px 14px;border-radius:16px;max-width:80vw;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #go{margin-top:18px;border:3px solid #fff;background:var(--blue);color:#fff;font:400 22px/1 'Black Han Sans';padding:14px 38px;border-radius:40px;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 #go:disabled{opacity:.6}
 #prog{width:min(280px,70vw);height:6px;margin:14px auto 0;border-radius:3px;background:rgba(0,0,0,.25);overflow:hidden}
@@ -74,7 +95,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #attr a{color:inherit}
 @media (max-height:430px){#bFly{width:54px;height:54px}#joy{width:108px;height:108px}#gas{width:66px;height:90px}#brk{width:66px;height:56px}#act{width:54px;height:54px}#spd b{font-size:28px}#hood{font-size:17px}}
 
-</style></head><body>
+</style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"></head><body>
 <canvas id="cv"></canvas>
 <div class="hud" id="tl"><div id="hood">울산</div><div id="road"></div></div>
 <div class="hud" id="banner"></div>
@@ -95,7 +116,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
  <button id="go" type="submit" disabled>불러오는 중…</button>
  <button id="goSolo" type="button">로그인 없이 둘러보기</button>
 </form></div></div>
-<div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="80" placeholder="채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form><div id="cwho"></div></div>
+<div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="120" placeholder="전체 채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form>
+<div id="cbtns"><button type="button" id="cLoc" title="지금 내 위치를 주소와 함께 보내요">📍 위치 보내기</button><button type="button" id="cRooms">💬 채팅방<i id="cBadge" hidden></i></button></div><div id="cwho"></div></div>
+<div id="rooms" hidden><div id="rbox">
+ <div id="rlist"><div class="rhead"><b>채팅방</b><button type="button" id="rClose" aria-label="닫기">✕</button></div>
+  <div id="rtabs"><button type="button" id="rtMine" class="on">참여 중</button><button type="button" id="rtAll">전체 방</button><button type="button" id="rtNew">＋ 방 만들기</button></div>
+  <input id="rSearch" placeholder="방 제목 찾기" autocomplete="off">
+  <div id="rItems"></div>
+  <form id="rNew" hidden onsubmit="return false"><label>방 제목<input id="rnTitle" maxlength="30" placeholder="예: 삼산동 맛집 모임"></label><label>최대 인원<select id="rnMax"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></label><button type="submit" id="rnGo">만들기</button></form>
+  <button type="button" id="rPush">🔔 알림 켜기 (게임을 꺼도 새 글 알림)</button></div>
+ <div id="rview" hidden><div class="rhead"><button type="button" id="rBack" aria-label="목록으로">‹</button><b id="rvTitle"></b><button type="button" id="rLeave">나가기</button></div>
+  <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="지금 내 위치 보내기">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">전송</button></form></div>
+</div></div><div id="toast" hidden></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보 · 지형: Copernicus DEM · 차로: 국가교통정보센터</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1020,7 +1052,27 @@ function save(){try{localStorage.setItem('ul.pos',JSON.stringify([WALK.x,WALK.z,
 const API=new URLSearchParams(location.search).get('api')||'https://api.faceforking.com';const ACC={tok:null,me:null,ws:null,others:new Map()};
 const apiPost=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(async r=>{let j={};try{j=await r.json();}catch(e){}return [r.status,j];});
 const ERRS={name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
-function chatLine(n,m,cls){const d=document.createElement('div');if(cls)d.className=cls;if(n){const b=document.createElement('b');b.textContent=n+': ';d.append(b);}d.append(document.createTextNode(m));const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
+const GTAG=g=>g==='f'?'(여)':g==='m'?'(남)':'';
+function locLink(loc){const a=document.createElement('span');a.className='loc';a.textContent='📍 '+(loc.a||'위치')+' · 눌러서 이동';a.onclick=e=>{e.stopPropagation();$('#rooms').hidden=true;teleport(loc.x,loc.z);toast((loc.a||'그 위치')+'(으)로 이동했어요');};return a;}
+function chatLine(n,m,cls,g,loc){const d=document.createElement('div');if(cls)d.className=cls;if(n){if(g){const t=document.createElement('span');t.className='gd'+(g==='f'?' f':'');t.textContent=GTAG(g);d.append(t);}const b=document.createElement('b');b.textContent=n+': ';d.append(b);}if(m)d.append(document.createTextNode(m+' '));if(loc){d.append(locLink(loc));d.style.pointerEvents='auto';}const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
+let toastT=0;function toast(t,onClick){const el=$('#toast');el.textContent=t;el.hidden=false;el.onclick=()=>{el.hidden=true;onClick&&onClick();};clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},3500);}
+function chime(){try{const C=window.__ulAC||(window.__ulAC=new (window.AudioContext||window.webkitAudioContext)());const t=C.currentTime;for(const [f,d] of [[880,0],[1320,.12]]){const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.18,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.25);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.3);}}catch(e){}if(navigator.vibrate)navigator.vibrate(60);}
+const ROOMS={all:[],mine:[],open:null,msgs:{},unread:{},tab:'mine'};
+function myAddr(){const h=($('#hood').textContent||'').trim(),r=($('#road').textContent||'').trim();return [h,r].filter(Boolean).join(' ')||'울산';}
+function fmtT(at){const d=new Date(at);return (d.getHours()<12?'오전 ':'오후 ')+((d.getHours()+11)%12+1)+':'+String(d.getMinutes()).padStart(2,'0');}
+function roomMsgEl(m){const d=document.createElement('div');const me=ACC.me&&m.n===ACC.me.name;d.className='rm'+(m.sys?' sys':me?' me':'');
+  if(!m.sys&&!me){const w=document.createElement('div');w.className='who';w.textContent=GTAG(m.g)+m.n;d.append(w);}
+  const b=document.createElement('div');b.className='bub';if(m.m)b.append(document.createTextNode(m.m));if(m.loc)b.append(locLink(m.loc));d.append(b);
+  if(!m.sys){const t=document.createElement('div');t.className='t';t.textContent=fmtT(m.at);d.append(t);}return d;}
+function renderRoomMsgs(){const box=$('#rmsgs'),L=ROOMS.msgs[ROOMS.open]||[];box.textContent='';for(const m of L)box.append(roomMsgEl(m));box.scrollTop=box.scrollHeight;}
+function renderRooms(){const box=$('#rItems'),q=$('#rSearch').value.trim();box.textContent='';const L=(ROOMS.tab==='mine'?ROOMS.mine:ROOMS.all).filter(r=>!q||r.title.includes(q));
+  if(!L.length){const e=document.createElement('div');e.className='rempty';e.textContent=ROOMS.tab==='mine'?'아직 들어간 방이 없어요. 「전체 방」에서 찾거나 방을 만들어 보세요':'열린 방이 없어요. 첫 방을 만들어 보세요';box.append(e);return;}
+  for(const r of L){const it=document.createElement('div');it.className='ritem';const b=document.createElement('b');b.textContent=r.title;const sm=document.createElement('small');sm.textContent=r.n+'/'+r.max+'명';it.append(b);
+    if(ROOMS.unread[r.id]){const nw=document.createElement('span');nw.className='new';nw.textContent=ROOMS.unread[r.id];it.append(nw);}it.append(sm);
+    it.onclick=()=>{if(ROOMS.mine.some(x=>x.id===r.id))openRoom(r.id);else if(r.n>=r.max)toast('방이 꽉 찼어요');else netSend({t:'rj',id:r.id});};box.append(it);}}
+function openRoom(id){ROOMS.open=id;delete ROOMS.unread[id];updBadge();const r=ROOMS.mine.find(x=>x.id===id)||ROOMS.all.find(x=>x.id===id);$('#rvTitle').textContent=(r?r.title+'  '+r.n+'/'+r.max:'채팅방');$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();netSend({t:'rh',id});}
+function updBadge(){const n=Object.values(ROOMS.unread).reduce((a,b)=>a+b,0);$('#cBadge').hidden=!n;$('#cBadge').textContent=n>99?'99+':n;}
+function netSend(o){if(ACC.ws&&ACC.ws.readyState===1){ACC.ws.send(JSON.stringify(o));return true;}toast('서버에 연결되지 않았어요');return false;}
 function tagSprite(text,bubble){const c=document.createElement('canvas');c.width=512;c.height=bubble?160:64;const g=c.getContext('2d');g.font=(bubble?'700 34px':'900 36px')+' "Noto Sans KR",sans-serif';
   if(bubble){const lines=[];let cur='';for(const ch of text){if(g.measureText(cur+ch).width>460){lines.push(cur);cur='';}cur+=ch;}lines.push(cur);const L=lines.slice(0,3),w=Math.min(500,Math.max(...L.map(l=>g.measureText(l).width))+30),h=L.length*42+22;
     g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect?g.roundRect((512-w)/2,160-h,w,h,18):g.rect((512-w)/2,160-h,w,h);g.fill();g.fillStyle='#1d2228';g.textAlign='center';L.forEach((l,i)=>g.fillText(l,256,160-h+42+i*42-8));}
@@ -1033,11 +1085,16 @@ function otherAvatar(n,g){const G=new THREE.Group(),cm=c=>new THREE.MeshStandard
 function netConnect(){if(!ACC.tok)return;let ws;try{ws=new WebSocket(API.replace('https','wss')+'/ul/ws?tok='+ACC.tok);}catch(e){return;}ACC.ws=ws;
   ws.onopen=()=>{chatLine('','서버에 연결됐어요. 접속한 사람끼리 채팅할 수 있어요','sys');};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
-    if(m.t==='hi'){for(const c of m.recent||[])chatLine(c.n,c.m,c.sys?'sys':'');for(const p of m.list||[])netPos(p);}
+    if(m.t==='hi'){for(const c of m.recent||[])chatLine(c.n,c.m,c.sys?'sys':'',c.g,c.loc);for(const p of m.list||[])netPos(p);ROOMS.mine=m.mine||[];if(PENDING_ROOM&&ROOMS.mine.some(r=>r.id===PENDING_ROOM)){openRoom(PENDING_ROOM);PENDING_ROOM=null;}}
+    else if(m.t==='rooms'){ROOMS.all=m.list;ROOMS.mine=ROOMS.mine.map(r=>m.list.find(x=>x.id===r.id)||r);if(!$('#rooms').hidden)renderRooms();}
+    else if(m.t==='mine'){ROOMS.mine=m.list;if(m.open)openRoom(m.open);else if(ROOMS.open&&!m.list.some(r=>r.id===ROOMS.open)){ROOMS.open=null;$('#rview').hidden=true;$('#rlist').hidden=false;}renderRooms();}
+    else if(m.t==='rhist'){ROOMS.msgs[m.id]=m.msgs;if(ROOMS.open===m.id)renderRoomMsgs();}
+    else if(m.t==='rm'){(ROOMS.msgs[m.id]||(ROOMS.msgs[m.id]=[])).push(m.msg);const vis=!$('#rooms').hidden&&ROOMS.open===m.id;if(vis){$('#rmsgs').append(roomMsgEl(m.msg));$('#rmsgs').scrollTop=1e9;}
+      if(!(ACC.me&&m.msg.n===ACC.me.name)){if(!vis){ROOMS.unread[m.id]=(ROOMS.unread[m.id]||0)+1;updBadge();const r=ROOMS.mine.find(x=>x.id===m.id);toast('💬 '+(r?r.title+' · ':'')+(m.msg.sys?m.msg.m:m.msg.n+': '+(m.msg.m||'📍 위치')),()=>openRoom(m.id));}chime();}}
     else if(m.t==='p')netPos(m);
-    else if(m.t==='c'){chatLine(m.n,m.m,m.sys?'sys':'');const o=ACC.others.get(m.n);const tgt=m.n===ACC.me.name?{g:WALK.g,me:1}:o;if(tgt&&!m.sys){const bb=tgt.bub;if(bb)bb.parent&&bb.parent.remove(bb);const sp=tagSprite(m.m,1);sp.position.y=3.2;tgt.g.add(sp);if(tgt.me){WALK.bub=sp;WALK.bt=6;}else{tgt.bub=sp;tgt.bt=6;}}}
+    else if(m.t==='c'){chatLine(m.n,m.m,m.sys?'sys':'',m.g,m.loc);const o=ACC.others.get(m.n);const tgt=m.n===ACC.me.name?{g:WALK.g,me:1}:o;if(tgt&&!m.sys){const bb=tgt.bub;if(bb)bb.parent&&bb.parent.remove(bb);const sp=tagSprite(m.m,1);sp.position.y=3.2;tgt.g.add(sp);if(tgt.me){WALK.bub=sp;WALK.bt=6;}else{tgt.bub=sp;tgt.bt=6;}}}
     else if(m.t==='bye'){const o=ACC.others.get(m.n);if(o){scene.remove(o.g);ACC.others.delete(m.n);}}
-    else if(m.t==='no')chatLine('',m.why==='bad'?'욕설·비속어는 보낼 수 없어요':m.why==='fast'?'너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요':m.why==='dup'?'다른 기기에서 같은 캐릭터로 접속해서 연결이 끊겼어요':'보낼 수 없어요','err');
+    else if(m.t==='no'){const W={bad:'욕설·비속어는 쓸 수 없어요',fast:'너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요',dup:'다른 기기에서 같은 캐릭터로 접속해서 연결이 끊겼어요',noloc:'위치를 아직 못 받았어요. 잠시 뒤에 다시 눌러 주세요',max:'방이 꽉 찼어요',gone:'없어진 방이에요',title:'방 제목은 2자 이상으로 해 주세요',many:'방은 한 사람이 3개까지 만들 수 있어요',full:'방이 너무 많아요. 나중에 다시 해 주세요',room:'방에 들어가 있지 않아요'}[m.why]||'보낼 수 없어요';chatLine('',W,'err');toast(W);}
     netWho();};
   ws.onclose=ev=>{ACC.ws=null;for(const o of ACC.others.values())scene.remove(o.g);ACC.others.clear();netWho();if(ev.code===4001)return;setTimeout(netConnect,5000);};}
 function netPos(p){if(!ACC.me||p.n===ACC.me.name)return;let o=ACC.others.get(p.n);if(!o){o=otherAvatar(p.n,p.g);o.x=o.tx=p.x;o.z=o.tz=p.z;o.y=o.ty=p.y;ACC.others.set(p.n,o);}o.tx=p.x;o.tz=p.z;o.ty=p.y;o.th=p.h;o.seen=performance.now();}
@@ -1048,7 +1105,28 @@ let netT=0;function netUpdate(dt){if(WALK.bub){WALK.bt-=dt;if(WALK.bt<=0){WALK.b
     if(o.bub){o.bt-=dt;if(o.bt<=0){o.g.remove(o.bub);o.bub=null;}}}
   netT-=dt;if(netT<=0&&ACC.ws&&ACC.ws.readyState===1){netT=.2;ACC.ws.send(JSON.stringify({t:'p',x:+WALK.x.toFixed(1),z:+WALK.z.toFixed(1),y:+(WALK.yy||0).toFixed(1),h:+WALK.g.rotation.y.toFixed(2),f:WALK.fly?1:0}));}}
 $('#cform').onsubmit=()=>{const t=$('#cin').value.trim();if(!t)return false;if(!ACC.ws||ACC.ws.readyState!==1){chatLine('','서버에 연결되지 않았어요','err');return false;}ACC.ws.send(JSON.stringify({t:'c',m:t}));$('#cin').value='';$('#cin').blur();return false;};
-$('#cin').addEventListener('keydown',e=>e.stopPropagation());$('#cin').addEventListener('keyup',e=>e.stopPropagation());
+$('#cin').addEventListener('keydown',e=>e.stopPropagation());$('#rin').addEventListener('keydown',e=>e.stopPropagation());$('#rSearch').addEventListener('keydown',e=>e.stopPropagation());$('#rnTitle').addEventListener('keydown',e=>e.stopPropagation());
+$('#cLoc').onclick=()=>{const t=$('#cin').value.trim();if(netSend({t:'c',m:t,loc:1,addr:myAddr()}))$('#cin').value='';};
+$('#rLoc').onclick=()=>{const t=$('#rin').value.trim();if(ROOMS.open&&netSend({t:'c',m:t,loc:1,addr:myAddr(),room:ROOMS.open}))$('#rin').value='';};
+$('#rform').onsubmit=()=>{const t=$('#rin').value.trim();if(t&&ROOMS.open&&netSend({t:'c',m:t,room:ROOMS.open}))$('#rin').value='';return false;};
+$('#cRooms').onclick=()=>{$('#rooms').hidden=false;if(ROOMS.open)openRoom(ROOMS.open);else{$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();}netSend({t:'rl'});};
+$('#rClose').onclick=()=>{$('#rooms').hidden=true;};$('#rooms').addEventListener('pointerdown',e=>{if(e.target.id==='rooms')$('#rooms').hidden=true;});
+$('#rBack').onclick=()=>{ROOMS.open=null;$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();};
+$('#rLeave').onclick=()=>{if(ROOMS.open&&confirm('이 방에서 나갈까요? 나가면 새 글 알림도 오지 않아요'))netSend({t:'rx',id:ROOMS.open});};
+for(const [id,tab] of [['#rtMine','mine'],['#rtAll','all'],['#rtNew','new']])$(id).onclick=()=>{ROOMS.tab=tab;for(const b of ['#rtMine','#rtAll','#rtNew'])$(b).classList.toggle('on',b===id);$('#rNew').hidden=tab!=='new';$('#rItems').hidden=tab==='new';$('#rSearch').hidden=tab==='new';if(tab==='all')netSend({t:'rl'});renderRooms();};
+$('#rSearch').oninput=renderRooms;
+$('#rNew').onsubmit=()=>{const t=$('#rnTitle').value.trim();if(t.length<2){toast('방 제목은 2자 이상으로 해 주세요');return false;}if(netSend({t:'rc',title:t,max:+$('#rnMax').value})){$('#rnTitle').value='';$('#rtMine').click();}return false;};
+async function pushOn(quiet){try{if(!('serviceWorker' in navigator)||!('PushManager' in window)){if(!quiet)toast(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 공유 → 「홈 화면에 추가」로 연 뒤에 알림을 켤 수 있어요':'이 브라우저는 알림을 지원하지 않아요');return;}
+    const reg=await navigator.serviceWorker.register('sw.js');if(quiet&&Notification.permission!=='granted')return;
+    const perm=await Notification.requestPermission();if(perm!=='granted'){if(!quiet)toast('알림이 꺼져 있어요. 브라우저 설정에서 허용해 주세요');return;}
+    const [,k]=await apiPost('/ul/push/key',{});const raw=atob(k.key.replace(/-/g,'+').replace(/_/g,'/')),key=new Uint8Array([...raw].map(c=>c.charCodeAt(0)));
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const [st]=await apiPost('/ul/push/sub',{tok:ACC.tok,sub:sub.toJSON()});if(!quiet)toast(st===200?'알림을 켰어요. 게임을 꺼도 방에 새 글이 오면 알려 드려요':'알림을 켜지 못했어요');$('#rPush').textContent=st===200?'🔔 알림 켜짐':'🔔 알림 켜기';}
+  catch(e){if(!quiet)toast('알림을 켜지 못했어요');}}
+$('#rPush').onclick=()=>pushOn(false);
+document.addEventListener('visibilitychange',()=>{if(ACC.ws&&ACC.ws.readyState===1)ACC.ws.send(JSON.stringify({t:'vis',h:document.hidden?1:0}));});
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.room&&ROOMS.mine.some(r=>r.id===e.data.room))openRoom(e.data.room);});
+let PENDING_ROOM=new URLSearchParams(location.search).get('room');$('#cin').addEventListener('keyup',e=>e.stopPropagation());
 let accMode='new';
 for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMode=md;$('#tNew').classList.toggle('on',md==='new');$('#tLog').classList.toggle('on',md==='log');$('#newOnly').hidden=md!=='new';$('#iPw').autocomplete=md==='new'?'new-password':'current-password';$('#aMsg').textContent='';if(!$('#go').disabled)$('#go').textContent=md==='new'?'만들고 시작':'로그인';};
 /* ================= boot ================= */
@@ -1065,7 +1143,7 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent=accMode==='new'?'만들고 시작':'로그인';
   const startGame=()=>{audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
     if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}
-    if(ACC.me){$('#chat').hidden=false;$('#hood').textContent=ACC.me.name;netConnect();netWho();}};
+    if(ACC.me){$('#chat').hidden=false;netConnect();netWho();pushOn(true);}};
   try{const sv=JSON.parse(localStorage.getItem('ul.acc')||'null');if(sv&&sv.tok){apiPost('/ul/me',{tok:sv.tok}).then(([st,j])=>{if(st===200&&j.me){ACC.tok=sv.tok;ACC.me=j.me;$('#iName').value=j.me.name;$('#tLog').click();$('#aMsg').textContent=j.me.name+'(으)로 로그인되어 있어요 · 시작을 누르세요';$('#go').textContent='시작';}}).catch(()=>{});}}catch(e){}
   $('#go').onclick=async()=>{if(ACC.me&&ACC.tok&&$('#go').textContent==='시작'){startGame();return;}
     const name=$('#iName').value.trim(),pw=$('#iPw').value,msg=$('#aMsg');

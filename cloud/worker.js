@@ -12,7 +12,8 @@
 //   /acct/delete   { tok, pw }      → { ok }                  캐릭터와 저장을 지움
 //   /idle/start · /idle/stop · /idle/peek · /idle/health      자리 비움 사냥 (hunt.js)
 //   울산 드라이브: /ul/exists {name} · /ul/register {name,pw,gender,age} → {tok,me} · /ul/login {name,pw} → {tok,me}
-//                  /ul/me {tok} → {me} · /ul/logout {tok} · GET /ul/ws?tok=  (위치·채팅, ulsan.js)
+//                  /ul/me {tok} → {me} · /ul/logout {tok} · GET /ul/ws?tok=  (위치·채팅·채팅방, ulsan.js)
+//                  /ul/push/key · /ul/push/sub {tok, sub} · /ul/push/peek {endpoint}   (게임을 꺼도 오는 알림)
 import { Hunt } from './hunt.js';
 import { UlsanRoom } from './ulsan.js';
 import { hasBad } from './profanity.js';
@@ -135,6 +136,20 @@ export default {
           }
           if (a.fails) await env.DB.prepare('UPDATE ul_accounts SET fails = 0 WHERE name = ?').bind(b.name).run();
           return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: a.gender, age: a.age } });
+        }
+        case '/ul/push/key': {
+          const r = await env.ULSAN.get(env.ULSAN.idFromName('ulsan')).fetch(new Request('https://room/push/key'));
+          return json(req, 200, await r.json());
+        }
+        case '/ul/push/sub': {
+          const me = await ulSession(env, b.tok);
+          if (!me) return json(req, 401, { error: 'session' });
+          const r = await env.ULSAN.get(env.ULSAN.idFromName('ulsan')).fetch(new Request('https://room/push/sub', { method: 'POST', body: JSON.stringify({ name: me.name, sub: b.sub }) }));
+          return json(req, r.status, await r.json());
+        }
+        case '/ul/push/peek': {
+          const r = await env.ULSAN.get(env.ULSAN.idFromName('ulsan')).fetch(new Request('https://room/push/peek', { method: 'POST', body: JSON.stringify({ endpoint: String(b.endpoint || '').slice(0, 600) }) }));
+          return json(req, 200, await r.json());
         }
         case '/ul/me': {
           const me = await ulSession(env, b.tok);
