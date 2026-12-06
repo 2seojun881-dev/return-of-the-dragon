@@ -18,7 +18,7 @@ import { risky } from './watch.js';
 
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
-const MAX_ROOMS = 1000, KEEP = 100, NEAR = 2500;   // positions only go to players within NEAR m, so many people can be on at once
+const MAX_ROOMS = 1000, KEEP = 100;
 
 export class UlsanRoom {
   constructor(state, env) { this.state = state; this.env = env; this.recent = []; this.rooms = null; }
@@ -79,8 +79,7 @@ export class UlsanRoom {
       if (now - a.last < 150) return;
       a.last = now; a.p = p; ws.serializeAttachment(a);
       if (a.adm) return;   // the operator is not shown to players
-      const out = JSON.stringify(Object.assign({ t: 'p', n: a.n, g: a.g }, p));
-      for (const o of this.state.getWebSockets()) { if (o === ws) continue; const b = o.deserializeAttachment(); if (b && b.p && Math.abs(b.p.x - p.x) < NEAR && Math.abs(b.p.z - p.z) < NEAR) try { o.send(out); } catch (e) {} }
+      this.broadcast(Object.assign({ t: 'p', n: a.n, g: a.g }, p), ws);   // everyone in the game gets everyone's position
       return;
     }
     if (m.t === 'gps') {   // the phone's real position (sent only after the player agreed to location use)
