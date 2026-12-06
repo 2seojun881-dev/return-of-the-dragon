@@ -216,6 +216,7 @@ export class UlsanRoom {
   }
   async hash(s) { return b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 32); }
 
-  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a && !a.adm) this.broadcast({ t: 'bye', n: a.n }, ws); this.sendCount(); }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 || !code ? 1000 : code, 'bye'); } catch (e) {}   // finish the close handshake so the phone notices at once
+    const a = ws.deserializeAttachment(); if (a && !a.adm) this.broadcast({ t: 'bye', n: a.n }, ws); this.sendCount(); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }
