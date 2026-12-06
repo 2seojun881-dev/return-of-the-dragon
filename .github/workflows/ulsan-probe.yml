@@ -15,10 +15,9 @@ jobs:
       - name: 페이지 받기
         run: |
           mkdir out && cd out
-          for u in "https://www.data.go.kr/data/15029175/standard.do?format=md" \
-                   "https://www.data.go.kr/catalog/15029175/standard.json" \
-                   "https://www.data.go.kr/catalog/15123970/openapi.json" \
-                   "https://www.data.go.kr/data/15029175/standard.do" ; do
+          for u in "https://www.data.go.kr/data/15123970/openapi.do" \
+                   "https://www.data.go.kr/data/15123970/openapi.do?format=md" \
+                   "https://api.vworld.kr/ned/wfs/getBldgisSpceWFS?typename=dt_d010&bbox=129.330,35.538,129.332,35.540,EPSG:4326&maxFeatures=3&resultType=results&srsName=EPSG:4326&output=application/json" ; do
             f=$(echo "$u" | md5sum | cut -c1-8)
             echo "$f $u" >> index.txt
             curl -sS -L -m 60 -A "Mozilla/5.0" "$u" -o "$f.txt" -w "$f %{http_code} %{size_download}\n" >> index.txt 2>&1 || echo "$f FAIL" >> index.txt
