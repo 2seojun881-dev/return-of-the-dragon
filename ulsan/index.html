@@ -1174,7 +1174,10 @@ $('#rLeave').onclick=()=>{if(ROOMS.open&&confirm('이 방에서 나갈까요? �
 for(const [id,tab] of [['#rtMine','mine'],['#rtAll','all'],['#rtNew','new']])$(id).onclick=()=>{ROOMS.tab=tab;for(const b of ['#rtMine','#rtAll','#rtNew'])$(b).classList.toggle('on',b===id);$('#rNew').hidden=tab!=='new';$('#rItems').hidden=tab==='new';$('#rSearch').hidden=tab==='new';if(tab==='all')netSend({t:'rl'});renderRooms();};
 $('#rSearch').oninput=renderRooms;
 $('#rNew').onsubmit=()=>{const t=$('#rnTitle').value.trim();if(t.length<2){toast('방 제목은 2자 이상으로 해 주세요');return false;}if(netSend({t:'rc',title:t,max:+$('#rnMax').value,pw:$('#rnPw').value.trim()})){$('#rnTitle').value='';$('#rnPw').value='';$('#rtMine').click();}return false;};
-async function pushOn(quiet){try{if(!('serviceWorker' in navigator)||!('PushManager' in window)){if(!quiet)toast(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 공유 → 「홈 화면에 추가」로 연 뒤에 알림을 켤 수 있어요':'이 브라우저는 알림을 지원하지 않아요');return;}
+const INAPP=/Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(|Line\/|DaumApps|everytimeApp/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+function openOutside(){const u=location.href.replace(/^https?:\/\//,'');if(/Android/.test(navigator.userAgent))location.href='intent://'+u+'#Intent;scheme=https;package=com.android.chrome;end';else toast('오른쪽 위 ⋯ → 「Safari로 열기」를 눌러 주세요');}
+async function pushOn(quiet){try{if(INAPP){if(!quiet){if(confirm('인스타·카톡 같은 앱 안의 브라우저에서는 알림을 받을 수 없어요.\n'+(IOS?'Safari로 열어서 「홈 화면에 추가」 후 알림을 켜 주세요.':'크롬으로 열까요?')))openOutside();}return;}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){if(!quiet)toast(IOS?'아이폰은 Safari 공유 → 「홈 화면에 추가」로 연 뒤에 알림을 켤 수 있어요':'이 브라우저는 알림을 지원하지 않아요. 크롬에서 열어 주세요');return;}
     const reg=await navigator.serviceWorker.register('sw.js');if(quiet&&Notification.permission!=='granted')return;
     const perm=await Notification.requestPermission();if(perm!=='granted'){if(!quiet)toast('알림이 꺼져 있어요. 브라우저 설정에서 허용해 주세요');return;}
     const [,k]=await apiPost('/ul/push/key',{});const raw=atob(k.key.replace(/-/g,'+').replace(/_/g,'/')),key=new Uint8Array([...raw].map(c=>c.charCodeAt(0)));
