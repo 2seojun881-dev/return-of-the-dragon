@@ -90,9 +90,10 @@ export default {
     if (path === '/health') return json(req, 200, { ok: true });
     if (path === '/ul/ws') {   // 울산 드라이브 접속자 방: the token decides who you are
       const tok = new URL(req.url).searchParams.get('tok') || '';
+      const stub = env.ULSAN.get(env.ULSAN.idFromName('ulsan'));
+      if (!tok) return stub.fetch(new Request('https://room/ws?guest=1', req));   // 로그인 없이 둘러보기: read-only
       const me = await ulSession(env, tok);
       if (!me) return new Response('session', { status: 401 });
-      const stub = env.ULSAN.get(env.ULSAN.idFromName('ulsan'));
       return stub.fetch(new Request('https://room/ws?name=' + encodeURIComponent(me.name) + '&g=' + me.gender + (me.adm ? '&adm=1' : ''), req));
     }
     if (path.startsWith('/idle/')) {   // 자리 비움 사냥: one Durable Object runs every hunting character

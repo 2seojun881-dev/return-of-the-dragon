@@ -29,8 +29,8 @@ export class UlsanRoom {
   broadcast(obj, except) { const s = JSON.stringify(obj); for (const ws of this.state.getWebSockets()) { if (ws === except) continue; try { ws.send(s); } catch (e) {} } }
   roomList() { return Object.entries(this.rooms).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max, owner: r.owner, lock: r.pw ? 1 : 0, at: r.last || r.created })).sort((a, b) => b.at - a.at); }
   admins() { return this.state.getWebSockets().filter(ws => { const a = ws.deserializeAttachment(); return a && a.adm; }); }
-  count() { const s = new Set(); for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a) s.add(a.n); } return s.size; }
-  sendCount() { const n = this.count(); for (const ws of this.admins()) this.send(ws, { t: 'cnt', n }); }
+  count() { const s = new Set(); let g = 0; for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.guest) g++; else if (a) s.add(a.n); } this._g = g; return s.size; }
+  sendCount() { const n = this.count(); for (const ws of this.admins()) this.send(ws, { t: 'cnt', n, guests: this._g || 0 }); }
   mine(name, watch) { return Object.entries(this.rooms).filter(([id, r]) => r.members.includes(name) || (watch && watch.includes(id))).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max, lock: r.pw ? 1 : 0 })); }
   async addMsg(id, msg) { const k = 'msgs:' + id, msgs = (await this.state.storage.get(k)) || []; msgs.push(msg); while (msgs.length > KEEP) msgs.shift(); await this.state.storage.put(k, msgs); }
 
@@ -49,6 +49,13 @@ export class UlsanRoom {
     if (u.pathname === '/push/peek') {
       const b = await req.json(); const v = b.endpoint ? await this.state.storage.get('ep:' + (await this.hash(b.endpoint))) : null;
       return Response.json(v && v.text ? { title: v.title || '울산', text: v.text, room: v.room || '' } : { title: '울산', text: '새 소식이 있어요', room: '' });
+    }
+    if (u.searchParams.get('guest') === '1' && req.headers.get('Upgrade') === 'websocket') {   // guests only watch: world chat and positions, no sending
+      const pair = new WebSocketPair(), [client, server] = Object.values(pair);
+      this.state.acceptWebSocket(server); server.serializeAttachment({ n: '', guest: 1 });
+      const list = []; for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.n && a.p && !a.adm) list.push(Object.assign({ n: a.n, g: a.g }, a.p)); }
+      await this.loadRooms(); this.send(server, { t: 'hi', me: '', guest: 1, list, recent: this.recent, mine: [] });
+      return new Response(null, { status: 101, webSocket: client });
     }
     const name = u.searchParams.get('name'), gender = u.searchParams.get('g') || 'm', adm = u.searchParams.get('adm') === '1';
     if (req.headers.get('Upgrade') !== 'websocket' || !name) return new Response('ws only', { status: 400 });
@@ -71,6 +78,7 @@ export class UlsanRoom {
     if (typeof raw !== 'string' || raw.length > 800) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     const a = ws.deserializeAttachment(); if (!a) return;
+    if (a.guest) { if (m.t === 'rl') { await this.loadRooms(); this.send(ws, { t: 'rooms', list: this.roomList() }); } else if (m.t !== 'vis') this.send(ws, { t: 'no', why: 'guest' }); return; }
     const now = Date.now();
     await this.loadRooms();
     if (m.t === 'p') {
@@ -216,7 +224,8 @@ export class UlsanRoom {
   }
   async hash(s) { return b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 32); }
 
-  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 || !code ? 1000 : code, 'bye'); } catch (e) {}   // finish the close handshake so the phone notices at once
+  async webSocketClose(ws, code) { const ga = ws.deserializeAttachment(); if (ga && ga.guest) { try { ws.close(1000, 'bye'); } catch (e) {} return this.sendCount(); }
+    try { ws.close(code === 1005 || code === 1006 || !code ? 1000 : code, 'bye'); } catch (e) {}   // finish the close handshake so the phone notices at once
     const a = ws.deserializeAttachment(); if (a && !a.adm) this.broadcast({ t: 'bye', n: a.n }, ws); this.sendCount(); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }
