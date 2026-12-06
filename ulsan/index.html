@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f5ea8">
-<title>울산 드라이브</title>
+<title>울산소통</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#16191d;--paper:#f7f5f0;--blue:#1f5ea8;--green:#2e7d4f}
@@ -53,12 +53,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #title h1{margin:0;font:400 clamp(40px,10vw,84px)/1 'Black Han Sans';letter-spacing:-.02em;text-shadow:0 3px 12px rgba(0,0,0,.35)}
 #title p{margin:10px 0 0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 #title{overflow:auto}#tbox{width:min(360px,92vw);padding:18px 0}
-#title h1{font-size:clamp(64px,16vw,120px)!important}
+#title h1{font-size:clamp(52px,13vw,104px)!important}
 @media (max-height:500px){#title{place-items:start center}#title h1{font-size:54px!important}#tabs{margin:8px 0 6px}#fAcc{gap:6px;padding:10px}#fAcc input:not([type=radio]){padding:7px 10px}}
 #tabs{display:flex;gap:6px;margin:14px 0 10px;justify-content:center}#tabs button{flex:1;border:2px solid #fff;background:rgba(255,255,255,.15);color:#fff;font:900 14px 'Noto Sans KR';padding:9px 0;border-radius:22px;cursor:pointer}#tabs button.on{background:#fff;color:#1b4f9c}
 #fAcc{display:flex;flex-direction:column;gap:9px;text-align:left;background:rgba(15,25,40,.35);padding:14px;border-radius:16px}
 #fAcc label{display:flex;flex-direction:column;gap:4px;font:700 13px 'Noto Sans KR'}#fAcc input:not([type=radio]){font:700 16px 'Noto Sans KR';padding:10px 12px;border-radius:10px;border:0;color:#1d2228}
 #fAcc .row{display:flex;gap:14px;align-items:center;font:700 13px 'Noto Sans KR'}#fAcc .rb{flex-direction:row!important;align-items:center;gap:5px!important;font-size:15px!important}
+#geoL{font:700 12px/1.35 'Noto Sans KR'!important;align-items:flex-start!important}#geoL input{margin-top:2px}
 #aMsg{min-height:18px;font:700 13px 'Noto Sans KR';color:#ffe08a;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 #go{margin-top:2px!important;width:100%}#goSolo{border:0;background:none;color:#fff;font:700 13px 'Noto Sans KR';text-decoration:underline;cursor:pointer;opacity:.85}
 #chat{position:fixed;z-index:4;left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 92px);width:min(300px,42vw);display:flex;flex-direction:column;gap:5px;pointer-events:none}
@@ -68,24 +69,29 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #cwho{font:700 11px 'Noto Sans KR';color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #clog .loc{cursor:pointer;pointer-events:auto;color:#bff3c8;text-decoration:underline}#clog .gd{color:#9fd0ff;font-weight:900}#clog .gd.f{color:#ffb3cf}
 #cbtns{display:flex;gap:4px;pointer-events:auto}#cbtns button{position:relative;border:2px solid rgba(0,0,0,.45);border-radius:14px;background:rgba(255,255,255,.92);font:900 11.5px 'Noto Sans KR';padding:4px 9px}
+#aBadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#e5322d;color:#fff;font:900 10px/16px sans-serif;font-style:normal;padding:0 3px}#cAlert{background:#ffe1e1!important}
+.al{background:#fff;border-left:5px solid #c62828;border-radius:4px;padding:8px 10px;font:600 13px/1.4 'Noto Sans KR'}.al h4{margin:0 0 4px;font:900 13px 'Noto Sans KR';color:#c62828}.al .ctx{margin-top:6px;border-top:1px dashed #ccc;padding-top:4px;color:#444;font-size:12px}.al .ctx div.hit{background:#fff3c4;font-weight:800}
 #cBadge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#e5322d;color:#fff;font:900 10px/16px sans-serif;font-style:normal;padding:0 3px}
 #rooms{position:fixed;inset:0;z-index:7;background:rgba(10,14,20,.55);display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top,0px)) 10px}
-#rbox{width:min(440px,96vw);height:min(560px,92vh);background:#b2c7d9;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;font-family:'Noto Sans KR',sans-serif}
+#rbox{width:min(440px,96vw);height:min(560px,92vh);background:#f4f1ea;border:3px solid #1b4f9c;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;font-family:'Noto Sans KR',sans-serif}
 #rlist,#rview{display:flex;flex-direction:column;flex:1;min-height:0}#rlist[hidden],#rview[hidden]{display:none}
-.rhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#a3b9cc}.rhead b{flex:1;font-size:16px;color:#1d2228;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rhead button{border:0;background:none;font:900 18px sans-serif;cursor:pointer;color:#1d2228}#rLeave{font:700 12px 'Noto Sans KR'!important;background:rgba(255,255,255,.6)!important;border-radius:12px;padding:4px 10px}
-#rtabs{display:flex;gap:5px;padding:8px 10px 4px}#rtabs button{flex:1;border:0;border-radius:14px;padding:7px 0;background:rgba(255,255,255,.55);font:900 12.5px 'Noto Sans KR'}#rtabs button.on{background:#fee500}
-#rSearch{margin:4px 10px;padding:8px 11px;border-radius:12px;border:0;font:700 14px 'Noto Sans KR'}
+.rhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1b4f9c}.rhead b{flex:1;font:400 18px 'Black Han Sans','Noto Sans KR';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rhead button{border:0;background:none;font:900 18px sans-serif;cursor:pointer;color:#fff}/* chat works in portrait too: the panel fills a tall screen */
+.rOri{font:700 11px 'Noto Sans KR'!important;border:2px solid #fff!important;border-radius:6px;padding:3px 7px!important;white-space:nowrap}
+@media (orientation:portrait){#rooms{padding:0}#rbox{width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}#chat{width:min(78vw,340px);top:calc(env(safe-area-inset-top,0px) + 70px)}}
+#rLeave{font:700 12px 'Noto Sans KR'!important;background:transparent!important;border:2px solid #fff!important;border-radius:6px;padding:3px 9px}
+#rtabs{display:flex;gap:5px;padding:8px 10px 4px}#rtabs button{flex:1;border:2px solid #1b4f9c;border-radius:6px;padding:6px 0;background:#fff;color:#1b4f9c;font:900 12.5px 'Noto Sans KR'}#rtabs button.on{background:#1b4f9c;color:#fff}
+#rSearch{margin:4px 10px;padding:8px 11px;border-radius:6px;border:2px solid #cfc8bb;font:700 14px 'Noto Sans KR'}
 #rItems{flex:1;overflow-y:auto;padding:4px 10px 10px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.ritem{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.ritem b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ritem small{color:#6b7480;font-weight:700}.ritem .new{background:#e5322d;color:#fff;border-radius:9px;padding:1px 6px;font:900 10px sans-serif}
+.ritem{display:flex;align-items:center;gap:10px;background:#fff;border-left:5px solid #2f8f83;border-radius:4px;padding:10px 12px;cursor:pointer;box-shadow:0 1px 0 #ddd6c8}.ritem b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ritem small{color:#6b7480;font-weight:700}.ritem .new{background:#e5322d;color:#fff;border-radius:9px;padding:1px 6px;font:900 10px sans-serif}
 .rempty{color:#3d4650;text-align:center;font-weight:700;padding:30px 0}
-#rNew{display:flex;flex-direction:column;gap:8px;padding:10px}#rNew[hidden]{display:none}#rNew label{display:flex;flex-direction:column;gap:3px;font:700 13px 'Noto Sans KR'}#rNew input,#rNew select{padding:9px 11px;border-radius:10px;border:0;font:700 15px 'Noto Sans KR'}#rnGo{border:0;border-radius:12px;background:#fee500;padding:10px;font:900 15px 'Noto Sans KR'}
-#rPush{margin:6px 10px 10px;border:0;border-radius:12px;background:rgba(255,255,255,.7);padding:8px;font:700 12px 'Noto Sans KR'}
+#rNew{display:flex;flex-direction:column;gap:8px;padding:10px}#rNew[hidden]{display:none}#rNew label{display:flex;flex-direction:column;gap:3px;font:700 13px 'Noto Sans KR'}#rNew input,#rNew select{padding:9px 11px;border-radius:6px;border:2px solid #cfc8bb;font:700 15px 'Noto Sans KR'}#rnGo{border:0;border-radius:6px;background:#2f8f83;color:#fff;padding:10px;font:900 15px 'Noto Sans KR'}
+#rPush{margin:6px 10px 10px;border:2px dashed #2f8f83;border-radius:6px;background:transparent;color:#1d5f57;padding:8px;font:700 12px 'Noto Sans KR'}
 #rmsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;touch-action:pan-y}
-.rm{display:flex;flex-direction:column;align-items:flex-start;max-width:80%}.rm.me{align-self:flex-end;align-items:flex-end}.rm .who{font:700 11px 'Noto Sans KR';color:#3d4650;margin:0 4px 2px}
-.rm .bub{background:#fff;border-radius:4px 14px 14px 14px;padding:7px 10px;font:500 14px/1.4 'Noto Sans KR';word-break:break-all}.rm.me .bub{background:#fee500;border-radius:14px 4px 14px 14px}.rm .t{font:600 10px sans-serif;color:#556;margin:1px 4px}
-.rm.sys{align-self:center;max-width:100%}.rm.sys .bub{background:rgba(0,0,0,.18);color:#fff;font-size:12px;border-radius:10px}
-.bub .loc{display:block;margin-top:4px;color:#1b6fd1;font-weight:800;cursor:pointer;text-decoration:underline}
-#rform{display:flex;gap:5px;padding:8px;background:#fff}#rform input{flex:1;min-width:0;border:0;background:#f1f3f5;border-radius:16px;padding:9px 12px;font:600 15px 'Noto Sans KR'}#rform button{border:0;border-radius:14px;background:#fee500;font:900 13px 'Noto Sans KR';padding:0 12px}#rLoc{background:#e8eef5!important}
+.rm{display:flex;flex-direction:column;align-items:flex-start;max-width:80%}.rm.me{align-self:flex-end;align-items:flex-end}.rm .who{font:800 11px 'Noto Sans KR';color:#1b4f9c;margin:0 4px 2px}
+.rm .bub{background:#fff;border:2px solid #d9d2c4;border-radius:10px;padding:6px 10px;font:500 14px/1.4 'Noto Sans KR';word-break:break-all}.rm.me .bub{background:#2f8f83;border-color:#2f8f83;color:#fff}.rm .t{font:600 10px sans-serif;color:#8a8273;margin:1px 4px}
+.rm.sys{align-self:center;max-width:100%}.rm.sys .bub{background:none;border:0;border-top:1px solid #cfc8bb;border-bottom:1px solid #cfc8bb;color:#6b6457;font-size:12px;border-radius:0;padding:3px 14px}
+.rm.me .bub .loc{color:#fff}.bub .loc{display:block;margin-top:4px;color:#c2410c;font-weight:800;cursor:pointer;text-decoration:underline}
+#rform{display:flex;gap:5px;padding:8px;background:#e7e1d5;border-top:2px solid #1b4f9c}#rform input{flex:1;min-width:0;border:2px solid #cfc8bb;background:#fff;border-radius:6px;padding:9px 12px;font:600 15px 'Noto Sans KR'}#rform button{border:0;border-radius:6px;background:#1b4f9c;color:#fff;font:900 13px 'Noto Sans KR';padding:0 12px}#rLoc{background:#2f8f83!important}
 #toast{position:fixed;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);background:rgba(20,24,30,.9);color:#fff;font:700 13px 'Noto Sans KR';padding:8px 14px;border-radius:16px;max-width:80vw;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #go{margin-top:18px;border:3px solid #fff;background:var(--blue);color:#fff;font:400 22px/1 'Black Han Sans';padding:14px 38px;border-radius:40px;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 #go:disabled{opacity:.6}
@@ -105,28 +111,30 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 <div id="pad"><div id="flyUD" hidden><button class="pb" id="bUp" type="button" aria-label="위로">▲</button><button class="pb" id="bDn" type="button" aria-label="아래로">▼</button></div><button class="pb" id="bFly" type="button" hidden>날기</button><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
 <div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button></div>
 <div id="map" hidden><canvas id="mapc"></canvas><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
-<div id="title"><div id="tbox"><h1>울산</h1><div id="prog"><i id="progi"></i></div>
+<div id="title"><div id="tbox"><h1>울산소통</h1><div id="prog"><i id="progi"></i></div>
 <div id="tabs"><button type="button" id="tNew" class="on">캐릭터 만들기</button><button type="button" id="tLog">로그인</button></div>
 <form id="fAcc" autocomplete="on" onsubmit="return false">
  <label>캐릭터 이름<input id="iName" maxlength="8" autocomplete="username" placeholder="2~8자 (한글·영문·숫자)" required></label>
  <div id="newOnly"><div class="row"><span>성별</span><label class="rb"><input type="radio" name="g" value="m" checked>남자</label><label class="rb"><input type="radio" name="g" value="f">여자</label></div>
  <label>나이<input id="iAge" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 20"></label></div>
+ <label id="claimL" hidden>운영자 코드<input id="iClaim" maxlength="20" autocomplete="off" placeholder="처음 한 번만"></label>
  <label>비밀번호<input id="iPw" type="password" maxlength="32" autocomplete="current-password" placeholder="4자 이상" required></label>
+ <label class="rb" id="geoL"><input type="checkbox" id="iGeo"> 내 실제 위치 사용에 동의해요 (현재 위치에서 시작 · 📍 위치 보내기)</label>
  <div id="aMsg" role="status"></div>
  <button id="go" type="submit" disabled>불러오는 중…</button>
  <button id="goSolo" type="button">로그인 없이 둘러보기</button>
 </form></div></div>
 <div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="120" placeholder="전체 채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form>
-<div id="cbtns"><button type="button" id="cLoc" title="지금 내 위치를 주소와 함께 보내요">📍 위치 보내기</button><button type="button" id="cRooms">💬 채팅방<i id="cBadge" hidden></i></button></div><div id="cwho"></div></div>
+<div id="cbtns"><button type="button" id="cBig">🗨 크게 보기</button><button type="button" id="cLoc" title="지금 내 위치를 주소와 함께 보내요">📍 위치 보내기</button><button type="button" id="cAlert" hidden>🚨 운영 알림<i id="aBadge" hidden></i></button><button type="button" id="cRooms">👥 모임방<i id="cBadge" hidden></i></button></div><div id="cwho"></div></div>
 <div id="rooms" hidden><div id="rbox">
- <div id="rlist"><div class="rhead"><b>채팅방</b><button type="button" id="rClose" aria-label="닫기">✕</button></div>
+ <div id="rlist"><div class="rhead"><b>울산 모임방</b><button type="button" class="rOri" title="세로·가로 바꾸기">⟲ 세로</button><button type="button" id="rClose" aria-label="닫기">✕</button></div>
   <div id="rtabs"><button type="button" id="rtMine" class="on">참여 중</button><button type="button" id="rtAll">전체 방</button><button type="button" id="rtNew">＋ 방 만들기</button></div>
   <input id="rSearch" placeholder="방 제목 찾기" autocomplete="off">
   <div id="rItems"></div>
-  <form id="rNew" hidden onsubmit="return false"><label>방 제목<input id="rnTitle" maxlength="30" placeholder="예: 삼산동 맛집 모임"></label><label>최대 인원<select id="rnMax"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></label><button type="submit" id="rnGo">만들기</button></form>
+  <form id="rNew" hidden onsubmit="return false"><label>방 제목<input id="rnTitle" maxlength="30" placeholder="예: 삼산동 맛집 모임"></label><label>비밀번호 (비우면 누구나 입장)<input id="rnPw" maxlength="20" autocomplete="off" placeholder="선택"></label><label>최대 인원<select id="rnMax"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></label><button type="submit" id="rnGo">만들기</button></form>
   <button type="button" id="rPush">🔔 알림 켜기 (게임을 꺼도 새 글 알림)</button></div>
- <div id="rview" hidden><div class="rhead"><button type="button" id="rBack" aria-label="목록으로">‹</button><b id="rvTitle"></b><button type="button" id="rLeave">나가기</button></div>
-  <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="지금 내 위치 보내기">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">전송</button></form></div>
+ <div id="rview" hidden><div class="rhead"><button type="button" id="rBack" aria-label="목록으로">‹</button><b id="rvTitle"></b><button type="button" class="rOri" title="세로·가로 바꾸기">⟲ 세로</button><button type="button" id="rLeave">나가기</button></div>
+  <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="지금 내 위치 보내기">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">보내기</button></form></div>
 </div></div><div id="toast" hidden></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보 · 지형: Copernicus DEM · 차로: 국가교통정보센터</div>
 
@@ -1049,28 +1057,55 @@ let SHAKE=0,CAMIN=0;
 function save(){try{localStorage.setItem('ul.pos',JSON.stringify([WALK.x,WALK.z,WALK.face]));}catch(e){}}
 
 /* ================= account + chat (api.faceforking.com) ================= */
+const DEVK=(()=>{try{let k=localStorage.getItem('ul.dev');if(!k){k=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ul.dev',k);}return k;}catch(e){return '';}})();
 const API=new URLSearchParams(location.search).get('api')||'https://api.faceforking.com';const ACC={tok:null,me:null,ws:null,others:new Map()};
 const apiPost=(p,b)=>fetch(API+p,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(async r=>{let j={};try{j=await r.json();}catch(e){}return [r.status,j];});
-const ERRS={name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
-const GTAG=g=>g==='f'?'(여)':g==='m'?'(남)':'';
+const ERRS={reserved:'그 이름은 운영자용이에요',device:'운영자 계정은 처음 만든 휴대폰에서만 접속할 수 있어요',name:'이름은 2~8자 한글·영문·숫자로 해 주세요',badname:'그 이름은 쓸 수 없어요 (욕설·비속어)',pw:'비밀번호가 맞지 않아요 (4자 이상)',gender:'성별을 골라 주세요',age:'나이는 7~99 사이로 적어 주세요',taken:'이미 있는 이름이에요',none:'그런 캐릭터가 없어요',locked:'비밀번호를 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요',bad:'이름과 비밀번호를 확인해 주세요'};
+/* real location (only with the player's consent): the phone's GPS, converted to map metres */
+const GEO={ok:false,pos:null,at:0};try{GEO.ok=localStorage.getItem('ul.geo')==='1';}catch(e){}
+function geoXY(lat,lon){const KX=111320*Math.cos(35.5394*Math.PI/180);return [(lon-129.3114)*KX,-(lat-35.5394)*110540];}
+function inUlsan(x,z){const B=IDX&&IDX.box;return B&&x>B[0]&&x<B[2]&&z>B[1]&&z<B[3];}
+function geoGet(){return new Promise((ok,no)=>{if(!GEO.ok)return no(new Error('consent'));if(!navigator.geolocation)return no(new Error('nogeo'));
+  navigator.geolocation.getCurrentPosition(p=>{const [x,z]=geoXY(p.coords.latitude,p.coords.longitude);GEO.pos=[x,z];GEO.at=Date.now();ok([x,z]);},e=>no(e),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});});}
+function addrAt(x,z){const h=IDX?hoodAt(x,z):'';let best=null,bd=250;for(const r of ROADS){if(!r.name||r.cls>8)continue;for(const sg of r.segs){const t=Math.max(0,Math.min(sg.L,(x-sg.a[0])*sg.ux+(z-sg.a[1])*sg.uz)),d=Math.hypot(sg.a[0]+sg.ux*t-x,sg.a[1]+sg.uz*t-z);if(d<bd){bd=d;best=r.name;}}}return [h,best].filter(Boolean).join(' ')||'울산';}
+async function sendMyLoc(text,room){if(!GEO.ok){toast('위치 보내기는 시작 화면에서 「내 실제 위치 사용」에 동의해야 쓸 수 있어요');return false;}
+  let p;try{p=await geoGet();}catch(e){toast(e&&e.code===1?'휴대폰에서 위치 권한을 허용해 주세요':'지금 위치를 찾지 못했어요');return false;}
+  if(!inUlsan(p[0],p[1])){toast('지금 계신 곳이 울산 밖이라 보낼 수 없어요');return false;}
+  if(!netSend({t:'gps',x:Math.round(p[0]),z:Math.round(p[1])}))return false;
+  const o={t:'c',m:text,loc:1,addr:addrAt(p[0],p[1])};if(room)o.room=room;return netSend(o);}
+const GTAG=g=>g==='f'?'(여)':g==='m'?'(남)':'';const OPN=n=>n==='울산'?'울산(운영자)':n;
 function locLink(loc){const a=document.createElement('span');a.className='loc';a.textContent='📍 '+(loc.a||'위치')+' · 눌러서 이동';a.onclick=e=>{e.stopPropagation();$('#rooms').hidden=true;teleport(loc.x,loc.z);toast((loc.a||'그 위치')+'(으)로 이동했어요');};return a;}
-function chatLine(n,m,cls,g,loc){const d=document.createElement('div');if(cls)d.className=cls;if(n){if(g){const t=document.createElement('span');t.className='gd'+(g==='f'?' f':'');t.textContent=GTAG(g);d.append(t);}const b=document.createElement('b');b.textContent=n+': ';d.append(b);}if(m)d.append(document.createTextNode(m+' '));if(loc){d.append(locLink(loc));d.style.pointerEvents='auto';}const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
+const WORLD=[];
+function chatLine(n,m,cls,g,loc){if(cls!=='err'){WORLD.push({n:n||'안내',m,g,loc,at:Date.now(),sys:cls==='sys'||!n?1:0});if(WORLD.length>300)WORLD.shift();if(ROOMS.open==='__w'&&!$('#rooms').hidden){$('#rmsgs').append(roomMsgEl(WORLD[WORLD.length-1]));$('#rmsgs').scrollTop=1e9;}}const d=document.createElement('div');if(cls)d.className=cls;if(n){if(g){const t=document.createElement('span');t.className='gd'+(g==='f'?' f':'');t.textContent=GTAG(g);d.append(t);}const b=document.createElement('b');b.textContent=n+': ';d.append(b);}if(m)d.append(document.createTextNode(m+' '));if(loc){d.append(locLink(loc));d.style.pointerEvents='auto';}const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
 let toastT=0;function toast(t,onClick){const el=$('#toast');el.textContent=t;el.hidden=false;el.onclick=()=>{el.hidden=true;onClick&&onClick();};clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},3500);}
 function chime(){try{const C=window.__ulAC||(window.__ulAC=new (window.AudioContext||window.webkitAudioContext)());const t=C.currentTime;for(const [f,d] of [[880,0],[1320,.12]]){const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.18,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.25);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.3);}}catch(e){}if(navigator.vibrate)navigator.vibrate(60);}
 const ROOMS={all:[],mine:[],open:null,msgs:{},unread:{},tab:'mine'};
 function myAddr(){const h=($('#hood').textContent||'').trim(),r=($('#road').textContent||'').trim();return [h,r].filter(Boolean).join(' ')||'울산';}
-function fmtT(at){const d=new Date(at);return (d.getHours()<12?'오전 ':'오후 ')+((d.getHours()+11)%12+1)+':'+String(d.getMinutes()).padStart(2,'0');}
+function fmtT(at){const d=new Date(at);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function roomMsgEl(m){const d=document.createElement('div');const me=ACC.me&&m.n===ACC.me.name;d.className='rm'+(m.sys?' sys':me?' me':'');
-  if(!m.sys&&!me){const w=document.createElement('div');w.className='who';w.textContent=GTAG(m.g)+m.n;d.append(w);}
+  if(!m.sys&&!me){const w=document.createElement('div');w.className='who';w.textContent=GTAG(m.g)+OPN(m.n);d.append(w);}
   const b=document.createElement('div');b.className='bub';if(m.m)b.append(document.createTextNode(m.m));if(m.loc)b.append(locLink(m.loc));d.append(b);
   if(!m.sys){const t=document.createElement('div');t.className='t';t.textContent=fmtT(m.at);d.append(t);}return d;}
-function renderRoomMsgs(){const box=$('#rmsgs'),L=ROOMS.msgs[ROOMS.open]||[];box.textContent='';for(const m of L)box.append(roomMsgEl(m));box.scrollTop=box.scrollHeight;}
+function renderRoomMsgs(){const box=$('#rmsgs'),L=ROOMS.open==='__w'?WORLD:ROOMS.msgs[ROOMS.open]||[];box.textContent='';for(const m of L)box.append(roomMsgEl(m));box.scrollTop=box.scrollHeight;}
 function renderRooms(){const box=$('#rItems'),q=$('#rSearch').value.trim();box.textContent='';const L=(ROOMS.tab==='mine'?ROOMS.mine:ROOMS.all).filter(r=>!q||r.title.includes(q));
   if(!L.length){const e=document.createElement('div');e.className='rempty';e.textContent=ROOMS.tab==='mine'?'아직 들어간 방이 없어요. 「전체 방」에서 찾거나 방을 만들어 보세요':'열린 방이 없어요. 첫 방을 만들어 보세요';box.append(e);return;}
-  for(const r of L){const it=document.createElement('div');it.className='ritem';const b=document.createElement('b');b.textContent=r.title;const sm=document.createElement('small');sm.textContent=r.n+'/'+r.max+'명';it.append(b);
+  for(const r of L){const it=document.createElement('div');it.className='ritem';const b=document.createElement('b');b.textContent=(r.lock?'🔒 ':'')+r.title;const sm=document.createElement('small');sm.textContent=r.n+'/'+r.max+'명';it.append(b);
     if(ROOMS.unread[r.id]){const nw=document.createElement('span');nw.className='new';nw.textContent=ROOMS.unread[r.id];it.append(nw);}it.append(sm);
-    it.onclick=()=>{if(ROOMS.mine.some(x=>x.id===r.id))openRoom(r.id);else if(r.n>=r.max)toast('방이 꽉 찼어요');else netSend({t:'rj',id:r.id});};box.append(it);}}
-function openRoom(id){ROOMS.open=id;delete ROOMS.unread[id];updBadge();const r=ROOMS.mine.find(x=>x.id===id)||ROOMS.all.find(x=>x.id===id);$('#rvTitle').textContent=(r?r.title+'  '+r.n+'/'+r.max:'채팅방');$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();netSend({t:'rh',id});}
+    it.onclick=()=>{if(ROOMS.mine.some(x=>x.id===r.id))openRoom(r.id);else if(r.n>=r.max&&!ACC.adm)toast('방이 꽉 찼어요');else if(r.lock&&!ACC.adm){const pw=prompt('「'+r.title+'」 비밀번호');if(pw)netSend({t:'rj',id:r.id,pw});}else netSend({t:'rj',id:r.id});};box.append(it);}}
+const ALERTS=[];let alertSeen=0;
+function updAlert(){const n=ALERTS.length-alertSeen;$('#aBadge').hidden=n<=0;$('#aBadge').textContent=n;}
+function openAlerts(){alertSeen=ALERTS.length;updAlert();ROOMS.open='__a';$('#rvTitle').textContent='🚨 운영 알림 (마약·불법거래·사기 의심)';$('#rLeave').hidden=true;$('#rform').hidden=true;$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;
+  const box=$('#rmsgs');box.textContent='';if(!ALERTS.length){const e=document.createElement('div');e.className='rempty';e.textContent='아직 알림이 없어요';box.append(e);}
+  for(const al of ALERTS.slice().reverse()){const d=document.createElement('div');d.className='al';const h=document.createElement('h4');h.textContent=al.cat+' 의심 · '+al.where+' · '+fmtT(al.at)+' ('+new Date(al.at).toLocaleDateString('ko-KR')+')';d.append(h);
+    const t=document.createElement('div');t.textContent=al.who+': '+al.text+'   ← 「'+al.word+'」';d.append(t);const c=document.createElement('div');c.className='ctx';c.append('앞 대화:');
+    for(const x of al.ctx||[]){const r=document.createElement('div');if(x.m===al.text&&x.n===al.who)r.className='hit';r.textContent=(x.sys?'· ':GTAG(x.g)+x.n+': ')+(x.m||'');c.append(r);}d.append(c);box.append(d);}}
+$('#cAlert').onclick=openAlerts;
+function oriLabel(){const port=matchMedia('(orientation:portrait)').matches;document.querySelectorAll('.rOri').forEach(b=>b.textContent=port?'⟲ 가로':'⟲ 세로');}
+document.querySelectorAll('.rOri').forEach(b=>b.onclick=async()=>{const port=matchMedia('(orientation:portrait)').matches,want=port?'landscape':'portrait';
+  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();await screen.orientation.lock(want);}catch(e){toast(want==='portrait'?'휴대폰을 세로로 돌려 주세요 (화면 자동 회전을 켜 주세요)':'휴대폰을 가로로 돌려 주세요');}setTimeout(oriLabel,400);});
+matchMedia('(orientation:portrait)').addEventListener('change',oriLabel);oriLabel();
+function openWorld(){$('#rform').hidden=false;ROOMS.open='__w';$('#rvTitle').textContent=ACC.adm?'전체 채팅 · 접속 '+(ACC.cnt||1)+'명':'전체 채팅';$('#rLeave').hidden=true;$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();}
+function openRoom(id){$('#rform').hidden=false;$('#rLeave').hidden=false;ROOMS.open=id;delete ROOMS.unread[id];updBadge();const r=ROOMS.mine.find(x=>x.id===id)||ROOMS.all.find(x=>x.id===id);$('#rvTitle').textContent=(r?r.title+'  '+r.n+'/'+r.max:'채팅방');$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();netSend({t:'rh',id});}
 function updBadge(){const n=Object.values(ROOMS.unread).reduce((a,b)=>a+b,0);$('#cBadge').hidden=!n;$('#cBadge').textContent=n>99?'99+':n;}
 function netSend(o){if(ACC.ws&&ACC.ws.readyState===1){ACC.ws.send(JSON.stringify(o));return true;}toast('서버에 연결되지 않았어요');return false;}
 function tagSprite(text,bubble){const c=document.createElement('canvas');c.width=512;c.height=bubble?160:64;const g=c.getContext('2d');g.font=(bubble?'700 34px':'900 36px')+' "Noto Sans KR",sans-serif';
@@ -1085,37 +1120,40 @@ function otherAvatar(n,g){const G=new THREE.Group(),cm=c=>new THREE.MeshStandard
 function netConnect(){if(!ACC.tok)return;let ws;try{ws=new WebSocket(API.replace('https','wss')+'/ul/ws?tok='+ACC.tok);}catch(e){return;}ACC.ws=ws;
   ws.onopen=()=>{chatLine('','서버에 연결됐어요. 접속한 사람끼리 채팅할 수 있어요','sys');};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
-    if(m.t==='hi'){for(const c of m.recent||[])chatLine(c.n,c.m,c.sys?'sys':'',c.g,c.loc);for(const p of m.list||[])netPos(p);ROOMS.mine=m.mine||[];if(PENDING_ROOM&&ROOMS.mine.some(r=>r.id===PENDING_ROOM)){openRoom(PENDING_ROOM);PENDING_ROOM=null;}}
+    if(m.t==='cnt'){ACC.cnt=m.n;}
+    else if(m.t==='alert'){ALERTS.push(m.al);updAlert();chime();toast('🚨 '+m.al.cat+' 의심 · '+m.al.where+' · '+m.al.who+': '+m.al.text,()=>openAlerts());}
+    else if(m.t==='hi'){ACC.adm=!!m.adm;if(m.adm){ALERTS.length=0;ALERTS.push(...(m.alerts||[]));$('#cAlert').hidden=false;updAlert();}for(const c of m.recent||[])chatLine(c.n,c.m,c.sys?'sys':'',c.g,c.loc);for(const p of m.list||[])netPos(p);ROOMS.mine=m.mine||[];if(PENDING_ROOM&&ROOMS.mine.some(r=>r.id===PENDING_ROOM)){openRoom(PENDING_ROOM);PENDING_ROOM=null;}}
     else if(m.t==='rooms'){ROOMS.all=m.list;ROOMS.mine=ROOMS.mine.map(r=>m.list.find(x=>x.id===r.id)||r);if(!$('#rooms').hidden)renderRooms();}
     else if(m.t==='mine'){ROOMS.mine=m.list;if(m.open)openRoom(m.open);else if(ROOMS.open&&!m.list.some(r=>r.id===ROOMS.open)){ROOMS.open=null;$('#rview').hidden=true;$('#rlist').hidden=false;}renderRooms();}
     else if(m.t==='rhist'){ROOMS.msgs[m.id]=m.msgs;if(ROOMS.open===m.id)renderRoomMsgs();}
     else if(m.t==='rm'){(ROOMS.msgs[m.id]||(ROOMS.msgs[m.id]=[])).push(m.msg);const vis=!$('#rooms').hidden&&ROOMS.open===m.id;if(vis){$('#rmsgs').append(roomMsgEl(m.msg));$('#rmsgs').scrollTop=1e9;}
       if(!(ACC.me&&m.msg.n===ACC.me.name)){if(!vis){ROOMS.unread[m.id]=(ROOMS.unread[m.id]||0)+1;updBadge();const r=ROOMS.mine.find(x=>x.id===m.id);toast('💬 '+(r?r.title+' · ':'')+(m.msg.sys?m.msg.m:m.msg.n+': '+(m.msg.m||'📍 위치')),()=>openRoom(m.id));}chime();}}
     else if(m.t==='p')netPos(m);
-    else if(m.t==='c'){chatLine(m.n,m.m,m.sys?'sys':'',m.g,m.loc);const o=ACC.others.get(m.n);const tgt=m.n===ACC.me.name?{g:WALK.g,me:1}:o;if(tgt&&!m.sys){const bb=tgt.bub;if(bb)bb.parent&&bb.parent.remove(bb);const sp=tagSprite(m.m,1);sp.position.y=3.2;tgt.g.add(sp);if(tgt.me){WALK.bub=sp;WALK.bt=6;}else{tgt.bub=sp;tgt.bt=6;}}}
+    else if(m.t==='c'){chatLine(OPN(m.n),m.m,m.sys?'sys':'',m.g,m.loc);const o=ACC.others.get(m.n);const tgt=m.n===ACC.me.name?{g:WALK.g,me:1}:o;if(tgt&&!m.sys){const bb=tgt.bub;if(bb)bb.parent&&bb.parent.remove(bb);const sp=tagSprite(m.m,1);sp.position.y=3.2;tgt.g.add(sp);if(tgt.me){WALK.bub=sp;WALK.bt=6;}else{tgt.bub=sp;tgt.bt=6;}}}
     else if(m.t==='bye'){const o=ACC.others.get(m.n);if(o){scene.remove(o.g);ACC.others.delete(m.n);}}
-    else if(m.t==='no'){const W={bad:'욕설·비속어는 쓸 수 없어요',fast:'너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요',dup:'다른 기기에서 같은 캐릭터로 접속해서 연결이 끊겼어요',noloc:'위치를 아직 못 받았어요. 잠시 뒤에 다시 눌러 주세요',max:'방이 꽉 찼어요',gone:'없어진 방이에요',title:'방 제목은 2자 이상으로 해 주세요',many:'방은 한 사람이 3개까지 만들 수 있어요',full:'방이 너무 많아요. 나중에 다시 해 주세요',room:'방에 들어가 있지 않아요'}[m.why]||'보낼 수 없어요';chatLine('',W,'err');toast(W);}
+    else if(m.t==='no'){const W={bad:'욕설·비속어는 쓸 수 없어요',fast:'너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요',dup:'다른 기기에서 같은 캐릭터로 접속해서 연결이 끊겼어요',noloc:'위치를 아직 못 받았어요. 잠시 뒤에 다시 눌러 주세요',max:'방이 꽉 찼어요',roompw:'비밀번호가 맞지 않아요',needpw:'비밀번호가 있는 방이에요',gone:'없어진 방이에요',title:'방 제목은 2자 이상으로 해 주세요',many:'방은 한 사람이 3개까지 만들 수 있어요',full:'방이 너무 많아요. 나중에 다시 해 주세요',room:'방에 들어가 있지 않아요'}[m.why]||'보낼 수 없어요';chatLine('',W,'err');toast(W);}
     netWho();};
   ws.onclose=ev=>{ACC.ws=null;for(const o of ACC.others.values())scene.remove(o.g);ACC.others.clear();netWho();if(ev.code===4001)return;setTimeout(netConnect,5000);};}
 function netPos(p){if(!ACC.me||p.n===ACC.me.name)return;let o=ACC.others.get(p.n);if(!o){o=otherAvatar(p.n,p.g);o.x=o.tx=p.x;o.z=o.tz=p.z;o.y=o.ty=p.y;ACC.others.set(p.n,o);}o.tx=p.x;o.tz=p.z;o.ty=p.y;o.th=p.h;o.seen=performance.now();}
-function netWho(){$('#cwho').textContent=ACC.ws?'접속 중 '+(ACC.others.size+1)+'명':'연결 끊김 · 다시 연결하는 중';}
+function netWho(){$('#cwho').textContent=!ACC.ws?'연결 끊김 · 다시 연결하는 중':ACC.adm?'운영자 · 접속 '+(ACC.cnt||1)+'명':'';}
 let netT=0;function netUpdate(dt){if(WALK.bub){WALK.bt-=dt;if(WALK.bt<=0){WALK.bub.parent&&WALK.bub.parent.remove(WALK.bub);WALK.bub=null;}}
   for(const o of ACC.others.values()){const k=Math.min(1,dt*8),dx=o.tx-o.x,dz=o.tz-o.z,mv=Math.hypot(dx,dz);o.x+=dx*k;o.z+=dz*k;o.y+=(o.ty-o.y)*k;let dh=o.th-o.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));o.h+=dh*k;
     o.g.position.set(o.x,o.y,o.z);o.g.rotation.y=o.h;o.ph+=mv*dt*30;const sw=Math.min(1,mv*4)*Math.sin(o.ph);o.l1.rotation.x=sw*.6;o.l2.rotation.x=-sw*.6;
     if(o.bub){o.bt-=dt;if(o.bt<=0){o.g.remove(o.bub);o.bub=null;}}}
   netT-=dt;if(netT<=0&&ACC.ws&&ACC.ws.readyState===1){netT=.2;ACC.ws.send(JSON.stringify({t:'p',x:+WALK.x.toFixed(1),z:+WALK.z.toFixed(1),y:+(WALK.yy||0).toFixed(1),h:+WALK.g.rotation.y.toFixed(2),f:WALK.fly?1:0}));}}
 $('#cform').onsubmit=()=>{const t=$('#cin').value.trim();if(!t)return false;if(!ACC.ws||ACC.ws.readyState!==1){chatLine('','서버에 연결되지 않았어요','err');return false;}ACC.ws.send(JSON.stringify({t:'c',m:t}));$('#cin').value='';$('#cin').blur();return false;};
-$('#cin').addEventListener('keydown',e=>e.stopPropagation());$('#rin').addEventListener('keydown',e=>e.stopPropagation());$('#rSearch').addEventListener('keydown',e=>e.stopPropagation());$('#rnTitle').addEventListener('keydown',e=>e.stopPropagation());
-$('#cLoc').onclick=()=>{const t=$('#cin').value.trim();if(netSend({t:'c',m:t,loc:1,addr:myAddr()}))$('#cin').value='';};
-$('#rLoc').onclick=()=>{const t=$('#rin').value.trim();if(ROOMS.open&&netSend({t:'c',m:t,loc:1,addr:myAddr(),room:ROOMS.open}))$('#rin').value='';};
-$('#rform').onsubmit=()=>{const t=$('#rin').value.trim();if(t&&ROOMS.open&&netSend({t:'c',m:t,room:ROOMS.open}))$('#rin').value='';return false;};
-$('#cRooms').onclick=()=>{$('#rooms').hidden=false;if(ROOMS.open)openRoom(ROOMS.open);else{$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();}netSend({t:'rl'});};
+$('#cin').addEventListener('keydown',e=>e.stopPropagation());$('#rin').addEventListener('keydown',e=>e.stopPropagation());$('#rSearch').addEventListener('keydown',e=>e.stopPropagation());$('#rnTitle').addEventListener('keydown',e=>e.stopPropagation());$('#rnPw').addEventListener('keydown',e=>e.stopPropagation());
+$('#cLoc').onclick=async()=>{const t=$('#cin').value.trim();if(await sendMyLoc(t))$('#cin').value='';};
+$('#rLoc').onclick=async()=>{const t=$('#rin').value.trim();if(ROOMS.open&&await sendMyLoc(t,ROOMS.open==='__w'?null:ROOMS.open))$('#rin').value='';};
+$('#rform').onsubmit=()=>{const t=$('#rin').value.trim();if(t&&ROOMS.open&&netSend(ROOMS.open==='__w'?{t:'c',m:t}:{t:'c',m:t,room:ROOMS.open}))$('#rin').value='';return false;};
+$('#cBig').onclick=openWorld;
+$('#cRooms').onclick=()=>{$('#rooms').hidden=false;if(ROOMS.open==='__w')ROOMS.open=null;if(ROOMS.open)openRoom(ROOMS.open);else{$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();}netSend({t:'rl'});};
 $('#rClose').onclick=()=>{$('#rooms').hidden=true;};$('#rooms').addEventListener('pointerdown',e=>{if(e.target.id==='rooms')$('#rooms').hidden=true;});
-$('#rBack').onclick=()=>{ROOMS.open=null;$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();};
+$('#rBack').onclick=()=>{if(ROOMS.open==='__w'||ROOMS.open==='__a'){$('#rform').hidden=false;ROOMS.open=null;$('#rooms').hidden=true;return;}ROOMS.open=null;$('#rview').hidden=true;$('#rlist').hidden=false;renderRooms();};
 $('#rLeave').onclick=()=>{if(ROOMS.open&&confirm('이 방에서 나갈까요? 나가면 새 글 알림도 오지 않아요'))netSend({t:'rx',id:ROOMS.open});};
 for(const [id,tab] of [['#rtMine','mine'],['#rtAll','all'],['#rtNew','new']])$(id).onclick=()=>{ROOMS.tab=tab;for(const b of ['#rtMine','#rtAll','#rtNew'])$(b).classList.toggle('on',b===id);$('#rNew').hidden=tab!=='new';$('#rItems').hidden=tab==='new';$('#rSearch').hidden=tab==='new';if(tab==='all')netSend({t:'rl'});renderRooms();};
 $('#rSearch').oninput=renderRooms;
-$('#rNew').onsubmit=()=>{const t=$('#rnTitle').value.trim();if(t.length<2){toast('방 제목은 2자 이상으로 해 주세요');return false;}if(netSend({t:'rc',title:t,max:+$('#rnMax').value})){$('#rnTitle').value='';$('#rtMine').click();}return false;};
+$('#rNew').onsubmit=()=>{const t=$('#rnTitle').value.trim();if(t.length<2){toast('방 제목은 2자 이상으로 해 주세요');return false;}if(netSend({t:'rc',title:t,max:+$('#rnMax').value,pw:$('#rnPw').value.trim()})){$('#rnTitle').value='';$('#rnPw').value='';$('#rtMine').click();}return false;};
 async function pushOn(quiet){try{if(!('serviceWorker' in navigator)||!('PushManager' in window)){if(!quiet)toast(/iPhone|iPad/.test(navigator.userAgent)?'아이폰은 공유 → 「홈 화면에 추가」로 연 뒤에 알림을 켤 수 있어요':'이 브라우저는 알림을 지원하지 않아요');return;}
     const reg=await navigator.serviceWorker.register('sw.js');if(quiet&&Notification.permission!=='granted')return;
     const perm=await Notification.requestPermission();if(perm!=='granted'){if(!quiet)toast('알림이 꺼져 있어요. 브라우저 설정에서 허용해 주세요');return;}
@@ -1127,8 +1165,9 @@ $('#rPush').onclick=()=>pushOn(false);
 document.addEventListener('visibilitychange',()=>{if(ACC.ws&&ACC.ws.readyState===1)ACC.ws.send(JSON.stringify({t:'vis',h:document.hidden?1:0}));});
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.room&&ROOMS.mine.some(r=>r.id===e.data.room))openRoom(e.data.room);});
 let PENDING_ROOM=new URLSearchParams(location.search).get('room');$('#cin').addEventListener('keyup',e=>e.stopPropagation());
-let accMode='new';
-for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMode=md;$('#tNew').classList.toggle('on',md==='new');$('#tLog').classList.toggle('on',md==='log');$('#newOnly').hidden=md!=='new';$('#iPw').autocomplete=md==='new'?'new-password':'current-password';$('#aMsg').textContent='';if(!$('#go').disabled)$('#go').textContent=md==='new'?'만들고 시작':'로그인';};
+let accMode='new';function updClaim(){$('#claimL').hidden=!(accMode==='new'&&$('#iName').value.trim()==='울산');}
+$('#iName').addEventListener('input',()=>updClaim());
+for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMode=md;$('#tNew').classList.toggle('on',md==='new');$('#tLog').classList.toggle('on',md==='log');$('#newOnly').hidden=md!=='new';$('#iPw').autocomplete=md==='new'?'new-password':'current-password';updClaim();$('#aMsg').textContent='';if(!$('#go').disabled)$('#go').textContent=md==='new'?'만들고 시작':'로그인';};
 /* ================= boot ================= */
 window.__ulAcc=ACC;window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
 async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(!onp||!r.body)return r.json();const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;onp(n);}const a=new Uint8Array(n);let o=0;for(const c of ch){a.set(c,o);o+=c.length;}return JSON.parse(new TextDecoder().decode(a));}
@@ -1141,15 +1180,19 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   let start=null;try{start=JSON.parse(localStorage.getItem('ul.pos'));}catch(e){}
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞
   $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent=accMode==='new'?'만들고 시작':'로그인';
-  const startGame=()=>{audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
-    if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}
+  try{$('#iGeo').checked=GEO.ok;}catch(e){}
+  const startGame=async()=>{GEO.ok=$('#iGeo').checked;try{localStorage.setItem('ul.geo',GEO.ok?'1':'0');}catch(e){}
+    let here=null;if(GEO.ok){$('#aMsg').textContent='현재 위치를 찾는 중…';try{const p=await geoGet();if(inUlsan(p[0],p[1]))here=p;else toast('지금 계신 곳이 울산 밖이라 기본 위치에서 시작해요');}catch(e){toast(e&&e.code===1?'위치 권한이 없어 기본 위치에서 시작해요':'현재 위치를 찾지 못해 기본 위치에서 시작해요');}}
+    audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
+    if(here){teleport(here[0],here[1]);requestAnimationFrame(frame);setTimeout(()=>toast('📍 지금 계신 곳에서 시작했어요'),2500);}
+    else if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}
     if(ACC.me){$('#chat').hidden=false;netConnect();netWho();pushOn(true);}};
   try{const sv=JSON.parse(localStorage.getItem('ul.acc')||'null');if(sv&&sv.tok){apiPost('/ul/me',{tok:sv.tok}).then(([st,j])=>{if(st===200&&j.me){ACC.tok=sv.tok;ACC.me=j.me;$('#iName').value=j.me.name;$('#tLog').click();$('#aMsg').textContent=j.me.name+'(으)로 로그인되어 있어요 · 시작을 누르세요';$('#go').textContent='시작';}}).catch(()=>{});}}catch(e){}
   $('#go').onclick=async()=>{if(ACC.me&&ACC.tok&&$('#go').textContent==='시작'){startGame();return;}
     const name=$('#iName').value.trim(),pw=$('#iPw').value,msg=$('#aMsg');
     if(!/^[가-힣a-zA-Z0-9_]{2,8}$/.test(name)){msg.textContent=ERRS.name;return;}if(pw.length<4){msg.textContent='비밀번호는 4자 이상으로 해 주세요';return;}
-    let body={name,pw},path='/ul/login';
-    if(accMode==='new'){const g=(document.querySelector('input[name=g]:checked')||{}).value,age=+$('#iAge').value;if(!(age>=7&&age<=99)){msg.textContent=ERRS.age;return;}body=Object.assign(body,{gender:g,age});path='/ul/register';}
+    let body={name,pw,dev:DEVK},path='/ul/login';
+    if(accMode==='new'){const g=(document.querySelector('input[name=g]:checked')||{}).value,age=+$('#iAge').value;if(!(age>=7&&age<=99)){msg.textContent=ERRS.age;return;}body=Object.assign(body,{gender:g,age,claim:$('#iClaim').value.trim()});path='/ul/register';}
     $('#go').disabled=true;msg.textContent='서버에 연결하는 중…';
     try{const [st,j]=await apiPost(path,body);if(st===200&&j.tok){ACC.tok=j.tok;ACC.me=j.me;try{localStorage.setItem('ul.acc',JSON.stringify({tok:j.tok}));}catch(e){}startGame();}else msg.textContent=ERRS[j.error]||'잠시 뒤에 다시 해 주세요';}
     catch(e){msg.textContent='서버에 연결할 수 없어요. 「로그인 없이 둘러보기」로 시작할 수 있어요';}

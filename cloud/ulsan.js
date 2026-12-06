@@ -2,7 +2,8 @@
 //   wss://api.faceforking.com/ul/ws?tok=...   접속 토큰이 맞아야 들어온다
 // 보내기
 //   {t:'p', x, z, y, h, f}                 내 위치 (1초에 몇 번)
-//   {t:'c', m, loc, addr, room}            채팅. loc=1 이면 서버가 알고 있는 "지금 내 위치"를 붙인다 (좌표는 클라이언트가 못 바꿈)
+//   {t:'gps', x, z}                        휴대폰의 실제 위치 (위치 사용에 동의했을 때만)
+//   {t:'c', m, loc, addr, room}            채팅. loc=1 이면 방금 받은 실제 위치를 붙인다
 //   {t:'rl'}                               채팅방 목록
 //   {t:'rc', title, max}                   채팅방 만들기 (만든 사람은 바로 들어감)
 //   {t:'rj', id} / {t:'rx', id}            들어가기 / 나가기
@@ -13,10 +14,11 @@
 //   {t:'rooms', list}  {t:'mine', list}  {t:'rm', id, msg}  {t:'rhist', id, msgs}
 // 알림: /ul/push/key → VAPID 공개키, /ul/push/sub {tok, sub} 구독 저장, /ul/push/peek {endpoint} → 알림에 띄울 글
 import { hasBad } from './profanity.js';
+import { risky } from './watch.js';
 
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
-const MAX_ROOMS = 300, KEEP = 100;
+const MAX_ROOMS = 1000, KEEP = 100, NEAR = 2500;   // positions only go to players within NEAR m, so many people can be on at once
 
 export class UlsanRoom {
   constructor(state, env) { this.state = state; this.env = env; this.recent = []; this.rooms = null; }
@@ -25,8 +27,11 @@ export class UlsanRoom {
   sockets(name) { return this.state.getWebSockets().filter(ws => { const a = ws.deserializeAttachment(); return a && a.n === name; }); }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   broadcast(obj, except) { const s = JSON.stringify(obj); for (const ws of this.state.getWebSockets()) { if (ws === except) continue; try { ws.send(s); } catch (e) {} } }
-  roomList() { return Object.entries(this.rooms).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max, owner: r.owner, at: r.last || r.created })).sort((a, b) => b.at - a.at); }
-  mine(name) { return Object.entries(this.rooms).filter(([, r]) => r.members.includes(name)).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max })); }
+  roomList() { return Object.entries(this.rooms).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max, owner: r.owner, lock: r.pw ? 1 : 0, at: r.last || r.created })).sort((a, b) => b.at - a.at); }
+  admins() { return this.state.getWebSockets().filter(ws => { const a = ws.deserializeAttachment(); return a && a.adm; }); }
+  count() { const s = new Set(); for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a) s.add(a.n); } return s.size; }
+  sendCount() { const n = this.count(); for (const ws of this.admins()) this.send(ws, { t: 'cnt', n }); }
+  mine(name, watch) { return Object.entries(this.rooms).filter(([id, r]) => r.members.includes(name) || (watch && watch.includes(id))).map(([id, r]) => ({ id, title: r.title, n: r.members.length, max: r.max, lock: r.pw ? 1 : 0 })); }
   async addMsg(id, msg) { const k = 'msgs:' + id, msgs = (await this.state.storage.get(k)) || []; msgs.push(msg); while (msgs.length > KEEP) msgs.shift(); await this.state.storage.put(k, msgs); }
 
   async fetch(req) {
@@ -45,17 +50,20 @@ export class UlsanRoom {
       const b = await req.json(); const v = b.endpoint ? await this.state.storage.get('ep:' + (await this.hash(b.endpoint))) : null;
       return Response.json(v && v.text ? { title: v.title || '울산', text: v.text, room: v.room || '' } : { title: '울산', text: '새 소식이 있어요', room: '' });
     }
-    const name = u.searchParams.get('name'), gender = u.searchParams.get('g') || 'm';
+    const name = u.searchParams.get('name'), gender = u.searchParams.get('g') || 'm', adm = u.searchParams.get('adm') === '1';
     if (req.headers.get('Upgrade') !== 'websocket' || !name) return new Response('ws only', { status: 400 });
     await this.loadRooms();
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     for (const ws of this.sockets(name)) { this.send(ws, { t: 'no', why: 'dup' }); try { ws.close(4001, 'dup'); } catch (e) {} }   // one connection per character
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ n: name, g: gender, last: 0, msgs: [], hid: 0 });
+    server.serializeAttachment({ n: name, g: gender, last: 0, msgs: [], hid: 0, adm: adm ? 1 : 0, watch: [] });
     const list = [];
-    for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.n !== name && a.p) list.push(Object.assign({ n: a.n, g: a.g }, a.p)); }
-    this.send(server, { t: 'hi', me: name, list, recent: this.recent, mine: this.mine(name) });
-    this.broadcast({ t: 'c', n: '안내', m: name + '님이 들어왔어요', at: Date.now(), sys: 1 }, null);
+    for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.n !== name && a.p && !a.adm) list.push(Object.assign({ n: a.n, g: a.g }, a.p)); }
+    const hi = { t: 'hi', me: name, list, recent: this.recent, mine: this.mine(name) };
+    if (adm) { hi.adm = 1; hi.alerts = ((await this.state.storage.get('alerts')) || []).slice(-50); }
+    this.send(server, hi);
+    if (!adm) this.broadcast({ t: 'c', n: '안내', m: name + '님이 들어왔어요', at: Date.now(), sys: 1 }, null);   // the operator comes and goes quietly
+    this.sendCount();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -70,8 +78,14 @@ export class UlsanRoom {
       if (!Object.values(p).every(Number.isFinite) || Math.abs(p.x) > 1e5 || Math.abs(p.z) > 1e5) return;
       if (now - a.last < 150) return;
       a.last = now; a.p = p; ws.serializeAttachment(a);
-      this.broadcast(Object.assign({ t: 'p', n: a.n, g: a.g }, p), ws);
+      if (a.adm) return;   // the operator is not shown to players
+      const out = JSON.stringify(Object.assign({ t: 'p', n: a.n, g: a.g }, p));
+      for (const o of this.state.getWebSockets()) { if (o === ws) continue; const b = o.deserializeAttachment(); if (b && b.p && Math.abs(b.p.x - p.x) < NEAR && Math.abs(b.p.z - p.z) < NEAR) try { o.send(out); } catch (e) {} }
       return;
+    }
+    if (m.t === 'gps') {   // the phone's real position (sent only after the player agreed to location use)
+      const x = Math.round(+m.x), z = Math.round(+m.z); if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) return;
+      a.gps = { x, z, at: now }; ws.serializeAttachment(a); return;
     }
     if (m.t === 'vis') { a.hid = m.h ? 1 : 0; ws.serializeAttachment(a); return; }
     if (m.t === 'c') {
@@ -81,18 +95,21 @@ export class UlsanRoom {
       if (a.msgs.length >= 5) return this.send(ws, { t: 'no', why: 'fast' });
       if (hasBad(text) || (m.addr && hasBad(m.addr))) return this.send(ws, { t: 'no', why: 'bad' });
       let loc = null;
-      if (m.loc) { if (!a.p) return this.send(ws, { t: 'no', why: 'noloc' }); loc = { x: Math.round(a.p.x), z: Math.round(a.p.z), a: clean(m.addr, 40) }; }   // the position the server saw, never one the client typed
+      if (m.loc) { if (!a.gps || now - a.gps.at > 120000) return this.send(ws, { t: 'no', why: 'noloc' }); loc = { x: a.gps.x, z: a.gps.z, a: clean(m.addr, 40) }; }   // only the phone's real position, sent just before
       a.msgs.push(now); ws.serializeAttachment(a);
       const msg = { n: a.n, g: a.g, m: text, at: now }; if (loc) msg.loc = loc;
       if (m.room) {
-        const r = this.rooms[m.room]; if (!r || !r.members.includes(a.n)) return this.send(ws, { t: 'no', why: 'room' });
+        const r = this.rooms[m.room]; if (!r || !(r.members.includes(a.n) || a.adm)) return this.send(ws, { t: 'no', why: 'room' });
+        if (a.adm) msg.op = 1;
         await this.addMsg(m.room, msg); r.last = now; await this.saveRooms();
         this.toRoom(m.room, { t: 'rm', id: m.room, msg });
         await this.notify(r, m.room, a.n, r.title, (loc ? '📍 ' : '') + a.n + ': ' + (text || loc.a || '위치'));
+        if (!a.adm) await this.watchMsg(text, a.n, '모임방 「' + r.title + '」', (await this.state.storage.get('msgs:' + m.room)) || []);
       } else {
-        const out = Object.assign({ t: 'c' }, msg);
+        const out = Object.assign({ t: 'c' }, msg); if (a.adm) out.op = 1;
         this.recent.push(out); if (this.recent.length > 30) this.recent.shift();
         this.broadcast(out, null);
+        if (!a.adm) await this.watchMsg(text, a.n, '전체 채팅', this.recent);
       }
       return;
     }
@@ -104,7 +121,9 @@ export class UlsanRoom {
       if (Object.keys(this.rooms).length >= MAX_ROOMS) return this.send(ws, { t: 'no', why: 'full' });
       if (Object.values(this.rooms).filter(r => r.owner === a.n).length >= 3) return this.send(ws, { t: 'no', why: 'many' });
       const id = crypto.randomUUID().slice(0, 8);
+      const pw = clean(m.pw, 20);
       this.rooms[id] = { title, max, owner: a.n, members: [a.n], created: now, last: now };
+      if (pw) this.rooms[id].pw = await this.hash(id + ':' + pw);
       await this.saveRooms();
       this.send(ws, { t: 'mine', list: this.mine(a.n), open: id });
       this.send(ws, { t: 'rhist', id, msgs: [] });
@@ -113,6 +132,12 @@ export class UlsanRoom {
     }
     if (m.t === 'rj') {
       const r = this.rooms[m.id]; if (!r) return this.send(ws, { t: 'no', why: 'gone' });
+      if (a.adm && !r.members.includes(a.n)) {   // the operator looks in without joining, announcing or counting
+        if (!a.watch.includes(m.id)) { a.watch.push(m.id); ws.serializeAttachment(a); }
+        this.send(ws, { t: 'mine', list: this.mine(a.n, a.watch), open: m.id });
+        return this.send(ws, { t: 'rhist', id: m.id, msgs: (await this.state.storage.get('msgs:' + m.id)) || [] });
+      }
+      if (!r.members.includes(a.n) && r.pw && (await this.hash(m.id + ':' + clean(m.pw, 20))) !== r.pw) return this.send(ws, { t: 'no', why: m.pw ? 'roompw' : 'needpw', id: m.id });
       if (!r.members.includes(a.n)) {
         if (r.members.length >= r.max) return this.send(ws, { t: 'no', why: 'max' });
         r.members.push(a.n); await this.saveRooms();
@@ -126,9 +151,10 @@ export class UlsanRoom {
       this.send(ws, { t: 'rhist', id: m.id, msgs: (await this.state.storage.get('msgs:' + m.id)) || [] });
       return;
     }
-    if (m.t === 'rh') { const r = this.rooms[m.id]; if (!r || !r.members.includes(a.n)) return; return this.send(ws, { t: 'rhist', id: m.id, msgs: (await this.state.storage.get('msgs:' + m.id)) || [] }); }
+    if (m.t === 'rh') { const r = this.rooms[m.id]; if (!r || !(r.members.includes(a.n) || a.adm)) return; return this.send(ws, { t: 'rhist', id: m.id, msgs: (await this.state.storage.get('msgs:' + m.id)) || [] }); }
     if (m.t === 'rx') {
       const r = this.rooms[m.id]; if (!r) return;
+      if (a.adm && !r.members.includes(a.n)) { a.watch = a.watch.filter(x => x !== m.id); ws.serializeAttachment(a); return this.send(ws, { t: 'mine', list: this.mine(a.n, a.watch) }); }
       r.members = r.members.filter(x => x !== a.n);
       if (!r.members.length) { delete this.rooms[m.id]; await this.state.storage.delete('msgs:' + m.id); }
       else { const sys = { n: '안내', m: a.n + '님이 나갔어요', at: now, sys: 1 }; await this.addMsg(m.id, sys); this.toRoom(m.id, { t: 'rm', id: m.id, msg: sys }); }
@@ -137,7 +163,17 @@ export class UlsanRoom {
       this.broadcast({ t: 'rooms', list: this.roomList() }, null);
     }
   }
-  toRoom(id, obj) { const r = this.rooms[id]; if (!r) return; const s = JSON.stringify(obj); for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && r.members.includes(a.n)) try { ws.send(s); } catch (e) {} } }
+  toRoom(id, obj) { const r = this.rooms[id]; if (!r) return; const s = JSON.stringify(obj); for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && (r.members.includes(a.n) || (a.adm && a.watch && a.watch.includes(id)))) try { ws.send(s); } catch (e) {} } }
+  /* 마약·불법거래·사기 낱말이 보이면 운영자에게 바로: 게임 안 알림 + 휴대폰 푸시, 앞뒤 대화와 함께 */
+  async watchMsg(text, who, where, history) {
+    const hit = risky(text); if (!hit) return;
+    const ctx = history.slice(-10).map(x => ({ n: x.n, g: x.g, m: x.m, at: x.at, sys: x.sys }));
+    const al = { at: Date.now(), cat: hit.cat, word: hit.word, who, where, text, ctx };
+    const list = (await this.state.storage.get('alerts')) || []; list.push(al); while (list.length > 300) list.shift(); await this.state.storage.put('alerts', list);
+    for (const ws of this.admins()) this.send(ws, { t: 'alert', al });
+    const subs = (await this.state.storage.get('subs:' + (this.env.UL_ADMIN || '울산'))) || [];
+    for (const s of subs) { const hk = 'ep:' + (await this.hash(s.endpoint)), st = (await this.state.storage.get(hk)) || {}; st.title = '🚨 ' + hit.cat + ' 의심 · ' + where; st.text = who + ': ' + text; st.room = ''; st.at = Date.now(); await this.state.storage.put(hk, st); await this.push(s.endpoint); }
+  }
 
   /* web push: members who are not looking at the game get a notification (payload-less push; the service worker asks /push/peek what to show) */
   async notify(r, roomId, from, title, text) {
@@ -181,6 +217,6 @@ export class UlsanRoom {
   }
   async hash(s) { return b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 32); }
 
-  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'bye', n: a.n }, ws); }
+  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a && !a.adm) this.broadcast({ t: 'bye', n: a.n }, ws); this.sendCount(); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }

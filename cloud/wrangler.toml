@@ -10,6 +10,8 @@ MQTT_PORT = "8883"
 MQTT_TLS = "1"
 ADMIN_NAME = "서준"
 ADMIN_HASH = "4f9dffeae89b4ef6b8e65eb25fabcc2968d7e86f76a472ce0a9e8acd19266cb2"
+UL_ADMIN = "울산"
+UL_ADMIN_CLAIM = "6a4b4de53b8cff73683cc9e5f5965c3a67a12d54051709cd2e0158eea06c4cea"   # 울산 운영자 계정을 처음 만들 때 쓰는 일회용 코드의 해시
 
 [[d1_databases]]
 binding = "DB"

@@ -70,6 +70,7 @@ async function ulSession(env, tok) {
   const s = await env.DB.prepare('SELECT name FROM ul_sessions WHERE tok = ?').bind(await sha256(tok)).first();
   if (!s) return null;
   const a = await env.DB.prepare('SELECT name, gender, age FROM ul_accounts WHERE name = ?').bind(s.name).first();
+  if (a) a.adm = a.name === (env.UL_ADMIN || '울산') ? 1 : 0;
   return a || null;
 }
 async function ulNewSession(env, name) {
@@ -92,7 +93,7 @@ export default {
       const me = await ulSession(env, tok);
       if (!me) return new Response('session', { status: 401 });
       const stub = env.ULSAN.get(env.ULSAN.idFromName('ulsan'));
-      return stub.fetch(new Request('https://room/ws?name=' + encodeURIComponent(me.name) + '&g=' + me.gender, req));
+      return stub.fetch(new Request('https://room/ws?name=' + encodeURIComponent(me.name) + '&g=' + me.gender + (me.adm ? '&adm=1' : ''), req));
     }
     if (path.startsWith('/idle/')) {   // 자리 비움 사냥: one Durable Object runs every hunting character
       const body = req.method === 'POST' ? await req.text() : '{}';
@@ -118,14 +119,17 @@ export default {
           const g = b.gender === 'f' ? 'f' : b.gender === 'm' ? 'm' : null, age = Math.round(+b.age);
           if (!g) return json(req, 400, { error: 'gender' });
           if (!(age >= 7 && age <= 99)) return json(req, 400, { error: 'age' });
+          const isAdm = b.name === (env.UL_ADMIN || '울산');
+          if (isAdm && !(env.UL_ADMIN_CLAIM && typeof b.claim === 'string' && same(await sha256('ulsan-admin:' + b.claim), env.UL_ADMIN_CLAIM))) return json(req, 403, { error: 'reserved' });   // the operator name needs the one-time code
+          if (isAdm && !(typeof b.dev === 'string' && b.dev.length >= 32)) return json(req, 400, { error: 'device' });
           const salt = randHex(16), hash = await pwHash(b.pw, salt);
-          const r = await env.DB.prepare('INSERT OR IGNORE INTO ul_accounts (name, salt, hash, gender, age, created) VALUES (?, ?, ?, ?, ?, ?)').bind(b.name, salt, hash, g, age, Date.now()).run();
+          const r = await env.DB.prepare('INSERT OR IGNORE INTO ul_accounts (name, salt, hash, gender, age, created, dev) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(b.name, salt, hash, g, age, Date.now(), isAdm ? await sha256(b.dev) : '').run();
           if (!r.meta.changes) return json(req, 409, { error: 'taken' });
-          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: g, age } });
+          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: g, age, adm: isAdm ? 1 : 0 } });
         }
         case '/ul/login': {
           if (!ulName(b.name) || !okPw(b.pw)) return json(req, 400, { error: 'bad' });
-          const a = await env.DB.prepare('SELECT salt, hash, gender, age, fails, lock_until FROM ul_accounts WHERE name = ?').bind(b.name).first();
+          const a = await env.DB.prepare('SELECT salt, hash, gender, age, fails, lock_until, dev FROM ul_accounts WHERE name = ?').bind(b.name).first();
           if (!a) return json(req, 404, { error: 'none' });
           const now = Date.now();
           if (a.lock_until > now) return json(req, 429, { error: 'locked' });
@@ -134,8 +138,10 @@ export default {
             await env.DB.prepare('UPDATE ul_accounts SET fails = ?, lock_until = ? WHERE name = ?').bind(f >= 10 ? 0 : f, f >= 10 ? now + 600000 : 0, b.name).run();
             return json(req, 403, { error: 'pw' });
           }
+          if (a.dev && !(typeof b.dev === 'string' && same(await sha256(b.dev), a.dev))) return json(req, 403, { error: 'device' });   // operator: only the phone it was made on
           if (a.fails) await env.DB.prepare('UPDATE ul_accounts SET fails = 0 WHERE name = ?').bind(b.name).run();
-          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: a.gender, age: a.age } });
+          const isAdm = b.name === (env.UL_ADMIN || '울산');
+          return json(req, 200, { tok: await ulNewSession(env, b.name), me: { name: b.name, gender: a.gender, age: a.age, adm: isAdm ? 1 : 0 } });
         }
         case '/ul/push/key': {
           const r = await env.ULSAN.get(env.ULSAN.idFromName('ulsan')).fetch(new Request('https://room/push/key'));
