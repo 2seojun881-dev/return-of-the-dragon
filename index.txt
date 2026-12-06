@@ -1,0 +1,8 @@
+6dbf524f https://www.data.go.kr/data/15123970/openapi.do
+6dbf524f 200 178511
+5413a798 https://www.data.go.kr/data/15123970/openapi.do?format=md
+5413a798 200 1135
+e624a87c https://api.vworld.kr/ned/wfs/getBldgisSpceWFS?typename=dt_d010&bbox=129.330,35.538,129.332,35.540,EPSG:4326&maxFeatures=3&resultType=results&srsName=EPSG:4326&output=application/json
+curl: (56) Connection died, tried 5 times before giving up
+e624a87c 000 0
+e624a87c FAIL
