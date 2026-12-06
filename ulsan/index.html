@@ -46,6 +46,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #mapIn{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
 #mapOut{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
 #mapMe{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);color:#1f5ea8!important}
+#mapAttr{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);font:600 9px 'Noto Sans KR';color:#4a4a4a;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:4px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
 #mapHint{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 11px;font:700 13px/1.3 'Noto Sans KR',sans-serif;color:#1d2228;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #lm{display:none!important;position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left,0px));right:70px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #lm button{flex:none;border:0;border-radius:18px;padding:8px 12px;background:#fff;color:#1d2228;font:700 12px/1 'Noto Sans KR',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
@@ -92,13 +93,16 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 .rm.sys{align-self:center;max-width:100%}.rm.sys .bub{background:none;border:0;border-top:1px solid #cfc8bb;border-bottom:1px solid #cfc8bb;color:#6b6457;font-size:12px;border-radius:0;padding:3px 14px}
 .rm.me .bub .loc{color:#fff}.bub .loc{display:block;margin-top:4px;color:#c2410c;font-weight:800;cursor:pointer;text-decoration:underline}
 #rform{display:flex;gap:5px;padding:8px;background:#e7e1d5;border-top:2px solid #1b4f9c}#rform input{flex:1;min-width:0;border:2px solid #cfc8bb;background:#fff;border-radius:6px;padding:9px 12px;font:600 15px 'Noto Sans KR'}#rform button{border:0;border-radius:6px;background:#1b4f9c;color:#fff;font:900 13px 'Noto Sans KR';padding:0 12px}#rLoc{background:#2f8f83!important}
+#geoAsk{position:fixed;inset:0;z-index:10;background:rgba(10,14,20,.6);display:grid;place-items:center;padding:16px}#geoAsk>div{width:min(360px,92vw);background:#f4f1ea;border:3px solid #1b4f9c;border-radius:14px;padding:16px;font-family:'Noto Sans KR',sans-serif}#geoAsk b{font-size:16px;color:#1b4f9c}#geoAsk p{font-size:13px;line-height:1.5;color:#333;margin:8px 0 12px}#geoAsk .row{display:flex;gap:8px}#geoAsk button{flex:1;border:0;border-radius:8px;padding:10px;font:900 14px 'Noto Sans KR'}#gaNo{background:#ddd6c8}#gaYes{background:#1b4f9c;color:#fff}
+#cbtns{flex-wrap:wrap}#cbtns button{white-space:nowrap}
 #toast{position:fixed;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);background:rgba(20,24,30,.9);color:#fff;font:700 13px 'Noto Sans KR';padding:8px 14px;border-radius:16px;max-width:80vw;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #go{margin-top:18px;border:3px solid #fff;background:var(--blue);color:#fff;font:400 22px/1 'Black Han Sans';padding:14px 38px;border-radius:40px;box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer}
 #go:disabled{opacity:.6}
 #prog{width:min(280px,70vw);height:6px;margin:14px auto 0;border-radius:3px;background:rgba(0,0,0,.25);overflow:hidden}
 #prog i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
-#attr{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px));font-size:9px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000;white-space:nowrap}
+#attr{display:none!important;position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px));font-size:9px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000;white-space:nowrap}
 #attr a{color:inherit}
+@media (orientation:portrait){#side{right:max(10px,env(safe-area-inset-right,0px));left:auto;top:calc(env(safe-area-inset-top,0px) + 10px + clamp(104px,19vw,160px) + 10px);flex-direction:column;align-items:flex-end}#tl{max-width:calc(100vw - clamp(104px,19vw,160px) - 30px)}#chat{top:calc(env(safe-area-inset-top,0px) + 96px)!important;width:calc(100vw - 100px)!important}}
 @media (max-height:430px){#bFly{width:54px;height:54px}#joy{width:108px;height:108px}#gas{width:66px;height:90px}#brk{width:66px;height:56px}#act{width:54px;height:54px}#spd b{font-size:28px}#hood{font-size:17px}}
 
 </style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"></head><body>
@@ -109,8 +113,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 <div class="hud" id="spd"><b id="kmh">0</b><small>km/h</small></div>
 <div id="joy"><i></i></div>
 <div id="pad"><div id="flyUD" hidden><button class="pb" id="bUp" type="button" aria-label="위로">▲</button><button class="pb" id="bDn" type="button" aria-label="아래로">▼</button></div><button class="pb" id="bFly" type="button" hidden>날기</button><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
-<div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button></div>
-<div id="map" hidden><canvas id="mapc"></canvas><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
+<div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button><button class="pb" id="bOri" type="button" title="세로·가로 화면 바꾸기">⟲ 세로</button></div>
+<div id="map" hidden><canvas id="mapc"></canvas><div id="mapAttr">지도 © OpenStreetMap 기여자 · 건물 국토교통부 GIS건물통합정보 · 지형 Copernicus DEM · 차로 국가교통정보센터</div><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
 <div id="title"><div id="tbox"><h1>울산소통</h1><div id="prog"><i id="progi"></i></div>
 <div id="tabs"><button type="button" id="tNew" class="on">캐릭터 만들기</button><button type="button" id="tLog">로그인</button></div>
 <form id="fAcc" autocomplete="on" onsubmit="return false">
@@ -136,6 +140,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
  <div id="rview" hidden><div class="rhead"><button type="button" id="rBack" aria-label="목록으로">‹</button><b id="rvTitle"></b><button type="button" class="rOri" title="세로·가로 바꾸기">⟲ 세로</button><button type="button" id="rLeave">나가기</button></div>
   <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="지금 내 위치 보내기">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">보내기</button></form></div>
 </div></div><div id="toast" hidden></div>
+<div id="geoAsk" hidden><div><b>📍 내 실제 위치를 사용할까요?</b><p>지금 계신 곳에서 게임을 시작하고, 「위치 보내기」로 다른 사람에게 내 위치(주소)를 보낼 때 써요. 휴대폰 위치 권한도 함께 물어봐요. 언제든 시작 화면에서 끌 수 있어요.</p><div class="row"><button type="button" id="gaNo">나중에</button><button type="button" id="gaYes">동의하고 사용</button></div></div></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보 · 지형: Copernicus DEM · 차로: 국가교통정보센터</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1021,15 +1026,17 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     U.body.rotation.z+=((-yaw*CAR.v*.004)-U.body.rotation.z)*Math.min(1,dt*6);U.body.rotation.x+=((gas?-.012:brk&&CAR.v>1?.02:0)-U.body.rotation.x)*Math.min(1,dt*5);
     $('#kmh').textContent=Math.round(Math.abs(CAR.v)*3.6);
     if(AU&&AU.o){const r=Math.abs(CAR.v)/maxS,gear=r*4%1;AU.o.frequency.value=48+gear*70+r*40;AU.o2.frequency.value=(48+gear*70+r*40)/2;AU.gn.gain.value=.035+(gas?.03:0);}
-  }else{const m=Math.min(1,Math.hypot(sx,sy));if(m>.1){const cy=Math.atan2(camera.position.x-WALK.x,camera.position.z-WALK.z);const c=Math.cos(cy),s=Math.sin(cy),wx=sx*c+sy*s,wz=-sx*s+sy*c,L=Math.hypot(wx,wz)||1,sp=(WALK.fly?(m>.85?150+Math.max(0,(WALK.fdh||0))*.4:55):(m>.85?7:3.6))*m*dt;
-      const nx=WALK.x+wx/L*sp,nz=WALK.z+wz/L*sp;if(WALK.fly||!hitB(nx,nz,0)){WALK.x=nx;WALK.z=nz;}WALK.face=Math.atan2(wx,wz);WALK.ph+=sp*2.4;}
+  }else{const m=Math.min(1,Math.hypot(sx,sy));if(m>.1){/* stick left/right turns the hero gently, up/down walks forward/back along where it faces */
+      const turn=Math.abs(sx)>.15?sx:0;WALK.face-=turn*(WALK.fly?1.1:1.6)*dt;const fwd=-sy,mv=Math.abs(fwd)>.15?fwd:0,wx=Math.sin(WALK.face)*Math.sign(mv||0),wz=Math.cos(WALK.face)*Math.sign(mv||0),L=1,
+        sp=(WALK.fly?(Math.abs(mv)>.85?150+Math.max(0,(WALK.fdh||0))*.4:55):(Math.abs(mv)>.85?7:3.6))*Math.abs(mv)*dt*(mv<0?.6:1);
+      const nx=WALK.x+wx*sp,nz=WALK.z+wz*sp;if(mv&&(WALK.fly||!hitB(nx,nz,0))){WALK.x=nx;WALK.z=nz;}WALK.ph+=sp*2.4;}
     if(WALK.fly){const fx=Math.sin(WALK.face),fz=Math.cos(WALK.face),g=Math.max(terr(WALK.x,WALK.z),terr(WALK.x+fx*60,WALK.z+fz*60),terr(WALK.x+fx*160,WALK.z+fz*160),terr(WALK.x+fx*320,WALK.z+fz*320)*.9,roofNear(WALK.x,WALK.z,18),roofNear(WALK.x+fx*35,WALK.z+fz*35,22)),kU=IN.keys.e||IN.keys.pageup?1:IN.keys.q||IN.keys.pagedown?-1:0;WALK.fdh=Math.max(-14,Math.min(900,(WALK.fdh||0)+((WALK.ud||0)+kU)*(40+Math.abs(WALK.fdh||0)*.8)*dt));const tgt=g+(m>.85?32:20)+WALK.fdh;
       WALK.fy+=(tgt-WALK.fy)*Math.min(1,dt*(tgt>WALK.fy?3.2:1.1));WALK.yy=WALK.fy;}   /* climbs early for the next tall block, sinks slowly */
     else if(WALK.landing){const gy=Math.max(surfY(WALK.x,WALK.z,null),roofNear(WALK.x,WALK.z,.5)>-1e8&&hitB(WALK.x,WALK.z,0)?roofNear(WALK.x,WALK.z,.5):-1e9);WALK.fy-=Math.max(4,(WALK.fy-gy)*1.6)*dt;if(WALK.fy<=gy+.02){WALK.landing=false;WALK.yy=gy;
       if(hitB(WALK.x,WALK.z,0)){let bx=WALK.x,bz=WALK.z;for(let r=2;r<80&&hitB(bx,bz,.3);r+=2)for(let a=0;a<6.28;a+=.5){if(!hitB(WALK.x+Math.cos(a)*r,WALK.z+Math.sin(a)*r,.3)){bx=WALK.x+Math.cos(a)*r;bz=WALK.z+Math.sin(a)*r;break;}}WALK.x=bx;WALK.z=bz;WALK.yy=surfY(bx,bz,null);}}   /* landed on a roof: step down to the street beside it */
       else WALK.yy=WALK.fy;}
     else WALK.yy=surfY(WALK.x,WALK.z,WALK.yy);
-    WALK.g.position.set(WALK.x,WALK.yy,WALK.z);let dh=WALK.face-WALK.g.rotation.y;dh=Math.atan2(Math.sin(dh),Math.cos(dh));WALK.g.rotation.y+=dh*Math.min(1,dt*12);
+    WALK.g.position.set(WALK.x,WALK.yy,WALK.z);let dh=WALK.face-WALK.g.rotation.y;dh=Math.atan2(Math.sin(dh),Math.cos(dh));WALK.g.rotation.y+=dh*Math.min(1,dt*10);
     if(WALK.hero){const bn=WALK.hero.bn;animChibiBones(bn,now/1000,dt,WALK.fly?0:m>.1?Math.min(1,m*1.2):0,0,0);
       if(WALK.fly||WALK.landing){const fw=WALK.fly&&m>.1?1:0;bn.armS.rotation.x=-2.9;bn.armO.rotation.x=-2.9*fw-.4*(1-fw);bn.legS.rotation.x=.25+Math.sin(now/300)*.08;bn.legO.rotation.x=.35-Math.sin(now/300)*.08;bn.spine.rotation.x=.5*fw;WALK.g.rotation.x=.55*fw;}else WALK.g.rotation.x=0;}   /* superhero pose */
     const sw=m>.1?Math.sin(WALK.ph):0;WALK.l1.rotation.x=sw*.8;WALK.l2.rotation.x=-sw*.8;WALK.a1.rotation.x=-sw*.6;WALK.a2.rotation.x=sw*.6;
@@ -1065,10 +1072,11 @@ const ERRS={reserved:'그 이름은 운영자용이에요',device:'운영자 계
 const GEO={ok:false,pos:null,at:0};try{GEO.ok=localStorage.getItem('ul.geo')==='1';}catch(e){}
 function geoXY(lat,lon){const KX=111320*Math.cos(35.5394*Math.PI/180);return [(lon-129.3114)*KX,-(lat-35.5394)*110540];}
 function inUlsan(x,z){const B=IDX&&IDX.box;return B&&x>B[0]&&x<B[2]&&z>B[1]&&z<B[3];}
+function askGeo(){if(GEO.ok)return Promise.resolve(true);return new Promise(ok=>{$('#geoAsk').hidden=false;$('#gaYes').onclick=()=>{$('#geoAsk').hidden=true;GEO.ok=true;try{localStorage.setItem('ul.geo','1');$('#iGeo').checked=true;}catch(e){}ok(true);};$('#gaNo').onclick=()=>{$('#geoAsk').hidden=true;ok(false);};});}
 function geoGet(){return new Promise((ok,no)=>{if(!GEO.ok)return no(new Error('consent'));if(!navigator.geolocation)return no(new Error('nogeo'));
   navigator.geolocation.getCurrentPosition(p=>{const [x,z]=geoXY(p.coords.latitude,p.coords.longitude);GEO.pos=[x,z];GEO.at=Date.now();ok([x,z]);},e=>no(e),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});});}
 function addrAt(x,z){const h=IDX?hoodAt(x,z):'';let best=null,bd=250;for(const r of ROADS){if(!r.name||r.cls>8)continue;for(const sg of r.segs){const t=Math.max(0,Math.min(sg.L,(x-sg.a[0])*sg.ux+(z-sg.a[1])*sg.uz)),d=Math.hypot(sg.a[0]+sg.ux*t-x,sg.a[1]+sg.uz*t-z);if(d<bd){bd=d;best=r.name;}}}return [h,best].filter(Boolean).join(' ')||'울산';}
-async function sendMyLoc(text,room){if(!GEO.ok){toast('위치 보내기는 시작 화면에서 「내 실제 위치 사용」에 동의해야 쓸 수 있어요');return false;}
+async function sendMyLoc(text,room){if(!(await askGeo())){toast('위치 사용에 동의해야 위치를 보낼 수 있어요');return false;}
   let p;try{p=await geoGet();}catch(e){toast(e&&e.code===1?'휴대폰에서 위치 권한을 허용해 주세요':'지금 위치를 찾지 못했어요');return false;}
   if(!inUlsan(p[0],p[1])){toast('지금 계신 곳이 울산 밖이라 보낼 수 없어요');return false;}
   if(!netSend({t:'gps',x:Math.round(p[0]),z:Math.round(p[1])}))return false;
@@ -1100,8 +1108,8 @@ function openAlerts(){alertSeen=ALERTS.length;updAlert();ROOMS.open='__a';$('#rv
     const t=document.createElement('div');t.textContent=al.who+': '+al.text+'   ← 「'+al.word+'」';d.append(t);const c=document.createElement('div');c.className='ctx';c.append('앞 대화:');
     for(const x of al.ctx||[]){const r=document.createElement('div');if(x.m===al.text&&x.n===al.who)r.className='hit';r.textContent=(x.sys?'· ':GTAG(x.g)+x.n+': ')+(x.m||'');c.append(r);}d.append(c);box.append(d);}}
 $('#cAlert').onclick=openAlerts;
-function oriLabel(){const port=matchMedia('(orientation:portrait)').matches;document.querySelectorAll('.rOri').forEach(b=>b.textContent=port?'⟲ 가로':'⟲ 세로');}
-document.querySelectorAll('.rOri').forEach(b=>b.onclick=async()=>{const port=matchMedia('(orientation:portrait)').matches,want=port?'landscape':'portrait';
+function oriLabel(){const port=matchMedia('(orientation:portrait)').matches;document.querySelectorAll('.rOri,#bOri').forEach(b=>b.textContent=port?'⟲ 가로':'⟲ 세로');}
+document.querySelectorAll('.rOri,#bOri').forEach(b=>b.onclick=async()=>{const port=matchMedia('(orientation:portrait)').matches,want=port?'landscape':'portrait';
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();await screen.orientation.lock(want);}catch(e){toast(want==='portrait'?'휴대폰을 세로로 돌려 주세요 (화면 자동 회전을 켜 주세요)':'휴대폰을 가로로 돌려 주세요');}setTimeout(oriLabel,400);});
 matchMedia('(orientation:portrait)').addEventListener('change',oriLabel);oriLabel();
 function openWorld(){$('#rform').hidden=false;ROOMS.open='__w';$('#rvTitle').textContent=ACC.adm?'전체 채팅 · 접속 '+(ACC.cnt||1)+'명':'전체 채팅';$('#rLeave').hidden=true;$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();}
@@ -1181,9 +1189,10 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞
   $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent=accMode==='new'?'만들고 시작':'로그인';
   try{$('#iGeo').checked=GEO.ok;}catch(e){}
-  const startGame=async()=>{GEO.ok=$('#iGeo').checked;try{localStorage.setItem('ul.geo',GEO.ok?'1':'0');}catch(e){}
+  const startGame=async()=>{if($('#iGeo').checked!==GEO.ok){GEO.ok=$('#iGeo').checked;try{localStorage.setItem('ul.geo',GEO.ok?'1':'0');}catch(e){}}
+    if(!GEO.ok&&localStorage.getItem('ul.geoAsked')!=='1'){try{localStorage.setItem('ul.geoAsked','1');}catch(e){}await askGeo();}   /* start where the player really is */
     let here=null;if(GEO.ok){$('#aMsg').textContent='현재 위치를 찾는 중…';try{const p=await geoGet();if(inUlsan(p[0],p[1]))here=p;else toast('지금 계신 곳이 울산 밖이라 기본 위치에서 시작해요');}catch(e){toast(e&&e.code===1?'위치 권한이 없어 기본 위치에서 시작해요':'현재 위치를 찾지 못해 기본 위치에서 시작해요');}}
-    audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}}catch(e){}
+    audioOn();$('#title').hidden=true;try{if(matchMedia('(pointer:coarse)').matches){const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);}}catch(e){}
     if(here){teleport(here[0],here[1]);requestAnimationFrame(frame);setTimeout(()=>toast('📍 지금 계신 곳에서 시작했어요'),2500);}
     else if(start&&isFinite(start[0])&&Math.abs(start[0])<1e5){WALK.x=start[0];WALK.z=start[1];WALK.face=start[2];WALK.g.visible=true;CAR.x=CAR.z=-1e6;setUI();streamTiles(true);requestAnimationFrame(frame);}else{teleport(hy[2],hy[3]);requestAnimationFrame(frame);}
     if(ACC.me){$('#chat').hidden=false;netConnect();netWho();pushOn(true);}};
