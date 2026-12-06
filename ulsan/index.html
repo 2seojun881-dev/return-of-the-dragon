@@ -11,6 +11,8 @@
 html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--ink);font:15px/1.35 'Noto Sans KR',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* 가로 보기 on a phone held upright (rotation locked): turn the whole page 90° */
+html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%);overflow:hidden}
 .hud{position:fixed;z-index:2;pointer-events:none}
 #tl{top:calc(env(safe-area-inset-top,0px) + 10px);left:max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #hood{font:400 20px/1 'Black Han Sans',sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
@@ -78,7 +80,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #rlist,#rview{display:flex;flex-direction:column;flex:1;min-height:0}#rlist[hidden],#rview[hidden]{display:none}
 .rhead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1b4f9c}.rhead b{flex:1;font:400 18px 'Black Han Sans','Noto Sans KR';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rhead button{border:0;background:none;font:900 18px sans-serif;cursor:pointer;color:#fff}/* chat works in portrait too: the panel fills a tall screen */
 .rOri{font:700 11px 'Noto Sans KR'!important;border:2px solid #fff!important;border-radius:6px;padding:3px 7px!important;white-space:nowrap}
-@media (orientation:portrait){#rooms{padding:0}#rbox{width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}#chat{width:min(78vw,340px);top:calc(env(safe-area-inset-top,0px) + 70px)}}
+@media (orientation:portrait){html:not(.rot) #rooms{padding:0}html:not(.rot) #rbox{width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}html:not(.rot) #chat{width:min(78vw,340px);top:calc(env(safe-area-inset-top,0px) + 70px)}}
 #rLeave{font:700 12px 'Noto Sans KR'!important;background:transparent!important;border:2px solid #fff!important;border-radius:6px;padding:3px 9px}
 #rtabs{display:flex;gap:5px;padding:8px 10px 4px}#rtabs button{flex:1;border:2px solid #1b4f9c;border-radius:6px;padding:6px 0;background:#fff;color:#1b4f9c;font:900 12.5px 'Noto Sans KR'}#rtabs button.on{background:#1b4f9c;color:#fff}
 #rSearch{margin:4px 10px;padding:8px 11px;border-radius:6px;border:2px solid #cfc8bb;font:700 14px 'Noto Sans KR'}
@@ -102,7 +104,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #prog i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 #attr{display:none!important;position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px));font-size:9px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000;white-space:nowrap}
 #attr a{color:inherit}
-@media (orientation:portrait){#side{right:max(10px,env(safe-area-inset-right,0px));left:auto;top:calc(env(safe-area-inset-top,0px) + 10px + clamp(104px,19vw,160px) + 10px);flex-direction:column;align-items:flex-end}#tl{max-width:calc(100vw - clamp(104px,19vw,160px) - 30px)}#chat{top:calc(env(safe-area-inset-top,0px) + 96px)!important;width:calc(100vw - 100px)!important}}
+@media (orientation:portrait){html:not(.rot) #side{right:max(10px,env(safe-area-inset-right,0px));left:auto;top:calc(env(safe-area-inset-top,0px) + 10px + clamp(104px,19vw,160px) + 10px);flex-direction:column;align-items:flex-end}html:not(.rot) #tl{max-width:calc(100vw - clamp(104px,19vw,160px) - 30px)}html:not(.rot) #chat{top:calc(env(safe-area-inset-top,0px) + 96px)!important;width:calc(100vw - 100px)!important}}
 @media (max-height:430px){#bFly{width:54px;height:54px}#joy{width:108px;height:108px}#gas{width:66px;height:90px}#brk{width:66px;height:56px}#act{width:54px;height:54px}#spd b{font-size:28px}#hood{font-size:17px}}
 
 </style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"></head><body>
@@ -168,7 +170,8 @@ function applyGfx(){const q=GQ.q;renderer.setPixelRatio(Math.min(devicePixelRati
   scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true);});
   $('#bGfx').textContent={high:'높음',mid:'보통',low:'낮음'}[q];resize();}
 let VIEW_R=700;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:58;camera.updateProjectionMatrix();}
+let ROT=false;const VXY=(x,y)=>ROT?[y,innerWidth-x]:[x,y];   /* screen → page coordinates (page turned 90° in 가로 보기) */
+function resize(){const w=ROT?innerHeight:innerWidth,h=ROT?innerWidth:innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?74:58;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);
 
 // sky dome: gradient + drifting clouds
@@ -870,7 +873,7 @@ function pedUpdate(dt){if(!PED.ims)pedInit();const F=focus();
 /* ================= input ================= */
 const IN={x:0,y:0,gas:0,brk:0,keys:{}};
 {const el=$('#joy'),kn=el.querySelector('i');let id=null;
- const mv=e=>{const r=el.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const R=r.width/2-12;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}kn.style.transform=`translate(${dx}px,${dy}px)`;IN.x=dx/R;IN.y=dy/R;};
+ const mv=e=>{const r=el.getBoundingClientRect(),[cx,cy]=VXY(r.left+r.width/2,r.top+r.height/2),[ex,ey]=VXY(e.clientX,e.clientY);let dx=ex-cx,dy=ey-cy;const R=el.offsetWidth/2-12;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}kn.style.transform=`translate(${dx}px,${dy}px)`;IN.x=dx/R;IN.y=dy/R;};
  el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);mv(e);audioOn();});el.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
  const up=e=>{if(e.pointerId!==id)return;id=null;IN.x=IN.y=0;kn.style.transform='';};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
 for(const [id,k] of [['#gas','gas'],['#brk','brk']]){const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);IN[k]=1;b.classList.add('on');audioOn();});const u=()=>{IN[k]=0;b.classList.remove('on');};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);}
@@ -973,11 +976,11 @@ function drawMap(){const c=$('#mapc'),W=c.clientWidth,H=c.clientHeight,dpr=Math.
   const F=focus(),hd=MODE==='car'?CAR.h:WALK.face,px=X(F.x),py=Y(F.z);g.save();g.translate(px,py);g.rotate(Math.PI-hd);g.fillStyle='#1f5ea8';g.beginPath();g.moveTo(0,-15);g.lineTo(10,10);g.lineTo(0,5);g.lineTo(-10,10);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();g.restore();
   /* scale bar */const m=[20,50,100,200,500,1000,2000,5000,10000].find(v=>v/MAPV.mpp>70)||10000,bl=m/MAPV.mpp;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(12,H-78,bl+16,26);g.fillStyle='#1d2228';g.fillRect(20,H-60,bl,3);g.font='700 11px "Noto Sans KR",sans-serif';g.textAlign='left';g.fillText(m>=1000?m/1000+'km':m+'m',20,H-64);}
 {const mb=$('#mapc');const P=new Map();let moved=0,pd=0;
- mb.addEventListener('pointerdown',e=>{mb.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const [a,b]=[...P.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+ mb.addEventListener('pointerdown',e=>{mb.setPointerCapture(e.pointerId);P.set(e.pointerId,VXY(e.clientX,e.clientY));moved=0;if(P.size===2){const [a,b]=[...P.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
  mb.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;
-   if(P.size===2){P.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0)MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*pd/Math.max(1,d)));pd=d;moved=99;drawMap();return;}
-   const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);MAPV.x-=dx*MAPV.mpp;MAPV.z-=dy*MAPV.mpp;P.set(e.pointerId,[e.clientX,e.clientY]);drawMap();});
- const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size<2)pd=0;if(e.type==='pointerup'&&moved<8&&p&&P.size===0){const r=mb.getBoundingClientRect();teleport(MAPV.x+(e.clientX-r.left-r.width/2)*MAPV.mpp,MAPV.z+(e.clientY-r.top-r.height/2)*MAPV.mpp);}};
+   if(P.size===2){P.set(e.pointerId,VXY(e.clientX,e.clientY));const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0)MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*pd/Math.max(1,d)));pd=d;moved=99;drawMap();return;}
+   const q=VXY(e.clientX,e.clientY),dx=q[0]-p[0],dy=q[1]-p[1];moved+=Math.abs(dx)+Math.abs(dy);MAPV.x-=dx*MAPV.mpp;MAPV.z-=dy*MAPV.mpp;P.set(e.pointerId,q);drawMap();});
+ const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size<2)pd=0;if(e.type==='pointerup'&&moved<8&&p&&P.size===0){const r=mb.getBoundingClientRect(),[cx,cy]=VXY(r.left+r.width/2,r.top+r.height/2),[ex,ey]=VXY(e.clientX,e.clientY);teleport(MAPV.x+(ex-cx)*MAPV.mpp,MAPV.z+(ey-cy)*MAPV.mpp);}};
  mb.addEventListener('pointerup',up);mb.addEventListener('pointercancel',up);
  mb.addEventListener('wheel',e=>{e.preventDefault();MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*(e.deltaY>0?1.2:.83)));drawMap();},{passive:false});
  addEventListener('resize',()=>{if(!$('#map').hidden)drawMap();});}
@@ -1108,9 +1111,16 @@ function openAlerts(){alertSeen=ALERTS.length;updAlert();ROOMS.open='__a';$('#rv
     const t=document.createElement('div');t.textContent=al.who+': '+al.text+'   ← 「'+al.word+'」';d.append(t);const c=document.createElement('div');c.className='ctx';c.append('앞 대화:');
     for(const x of al.ctx||[]){const r=document.createElement('div');if(x.m===al.text&&x.n===al.who)r.className='hit';r.textContent=(x.sys?'· ':GTAG(x.g)+x.n+': ')+(x.m||'');c.append(r);}d.append(c);box.append(d);}}
 $('#cAlert').onclick=openAlerts;
-function oriLabel(){const port=matchMedia('(orientation:portrait)').matches;document.querySelectorAll('.rOri,#bOri').forEach(b=>b.textContent=port?'⟲ 가로':'⟲ 세로');}
-document.querySelectorAll('.rOri,#bOri').forEach(b=>b.onclick=async()=>{const port=matchMedia('(orientation:portrait)').matches,want=port?'landscape':'portrait';
-  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();await screen.orientation.lock(want);}catch(e){toast(want==='portrait'?'휴대폰을 세로로 돌려 주세요 (화면 자동 회전을 켜 주세요)':'휴대폰을 가로로 돌려 주세요');}setTimeout(oriLabel,400);});
+function oriLabel(){const port=matchMedia('(orientation:portrait)').matches&&!ROT;document.querySelectorAll('.rOri,#bOri').forEach(b=>b.textContent=port?'⟲ 가로':'⟲ 세로');}
+function setRot(on){ROT=on;document.documentElement.classList.toggle('rot',on);resize();if(!$('#map').hidden)drawMap();oriLabel();}
+document.querySelectorAll('.rOri,#bOri').forEach(b=>b.onclick=async()=>{if(ROT){setRot(false);try{screen.orientation.unlock&&screen.orientation.unlock();}catch(e){}return;}
+  const port=matchMedia('(orientation:portrait)').matches,want=port?'landscape':'portrait';
+  const tryLock=async()=>{try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen().catch(()=>{});await Promise.race([screen.orientation.lock(want),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),1200))]);}catch(e){}};
+  await tryLock();await new Promise(r=>setTimeout(r,500));
+  const still=matchMedia('(orientation:portrait)').matches;
+  if(want==='landscape'&&still)setRot(true);   /* the phone did not turn (rotation locked, or not allowed here): turn the page itself */
+  else if(want==='portrait'&&!still)toast('휴대폰을 세로로 돌려 주세요');oriLabel();});
+matchMedia('(orientation:portrait)').addEventListener('change',()=>{if(ROT&&!matchMedia('(orientation:portrait)').matches)setRot(false);});
 matchMedia('(orientation:portrait)').addEventListener('change',oriLabel);oriLabel();
 function openWorld(){$('#rform').hidden=false;ROOMS.open='__w';$('#rvTitle').textContent=ACC.adm?'전체 채팅 · 접속 '+(ACC.cnt||1)+'명':'전체 채팅';$('#rLeave').hidden=true;$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();}
 function openRoom(id){$('#rform').hidden=false;$('#rLeave').hidden=false;ROOMS.open=id;delete ROOMS.unread[id];updBadge();const r=ROOMS.mine.find(x=>x.id===id)||ROOMS.all.find(x=>x.id===id);$('#rvTitle').textContent=(r?r.title+'  '+r.n+'/'+r.max:'채팅방');$('#rlist').hidden=true;$('#rview').hidden=false;$('#rooms').hidden=false;renderRoomMsgs();netSend({t:'rh',id});}
