@@ -122,6 +122,15 @@ def emit_bridges():
             offs.append((j, dj, s_acc, Lj)); s_acc += Lj
             pts_chain += pj if not pts_chain else pj[1:]
         A, B = pts_chain[0], pts_chain[-1]
+        if bridges[i0][0][4] < 0 and len(pts_chain) >= 2:
+            # tunnel portals: the approach roads outside them ramp down, so every tile near a portal gets told where it is
+            w0 = bridges[i0][0][0]
+            for P, Q in ((A, pts_chain[1]), (B, pts_chain[-2])):
+                dx, dz = P[0] - Q[0], P[1] - Q[1]; Lp = math.hypot(dx, dz) or 1
+                rec = [round(P[0], 1), round(P[1], 1), round(dx / Lp, 3), round(dz / Lp, 3), w0, round(A[0], 1), round(A[1], 1), round(B[0], 1), round(B[1], 1), round(s_acc, 1)]
+                tx, tz = tkey(*P)
+                for ox in (-1, 0, 1):
+                    for oz in (-1, 0, 1): tile((tx + ox, tz + oz)).setdefault('pt', []).append(rec)
         for j, dj, sa, Lj in offs:
             r, name, p, a, b = bridges[j]
             emit_way(r, name, p, (A[0], A[1], B[0], B[1], s_acc, sa if dj == 1 else sa + Lj, dj))
