@@ -60,15 +60,26 @@ for tx, tz, *_ in idx['tiles']:
         if k2 == 'water' and len(f) >= 6: dw.polygon(G(f), fill=1)
     for r in t['r']:
         if r[1] == 99 and r[0] >= 12: dw.line(G(r[6]), fill=1, width=max(1, round(r[0] / STEP)))
-inland = (np.array(wm) > 0) & ~sea
+# streets and buildings are dry land, whatever an imprecise water outline says (bridge decks excepted)
+lm = Image.new('L', (W, H), 0); dl = ImageDraw.Draw(lm)
+for tx, tz, *_ in idx['tiles']:
+    try: t = json.load(open(os.path.join(OUT, 't', f'{tx}_{tz}.json')))
+    except Exception: continue
+    for r in t['r']:
+        if r[1] <= 9 and r[4] == 0: dl.line(G(r[6]), fill=1, width=max(1, round(r[0] / STEP)))
+    for bd in t['b']:
+        if len(bd[3]) >= 6: dl.polygon(G(bd[3]), fill=1)
+dry = np.array(lm) > 0
+inland = (np.array(wm) > 0) & ~sea & ~dry
+sea = sea & ~dry
 land = ~(inland | sea)
-# inland water level = nearby bank height (normalised blur over land cells) minus 1 m; bed 2.5 m below that
-kk = np.exp(-0.5 * (np.arange(-6, 7) / 3.0) ** 2); kk /= kk.sum()
-def blur(a):
-    pd = np.pad(a, 6, mode='edge'); t1 = sum(kk[i] * pd[:, i:i + W] for i in range(13)); return sum(kk[i] * t1[i:i + H, :] for i in range(13))
-num = blur(np.where(land, elev, 0)); den = blur(land.astype(np.float32))
-bank = np.where(den > .02, num / np.maximum(den, 1e-6), elev)
-wl = np.maximum(bank - 1.0, 0.2)
+# inland water level = the LOWEST land within ~150 m minus 0.6 m, so water never stands above a nearby street or yard
+big_ = 1e4; lowland = np.where(land, elev, big_); pd = np.pad(lowland, 5, mode='constant', constant_values=big_); mn = np.full((H, W), big_, dtype=np.float32)
+for dy in range(-5, 6):
+    for dx in range(-5, 6):
+        if dx * dx + dy * dy <= 25: mn = np.minimum(mn, pd[5 + dy:5 + dy + H, 5 + dx:5 + dx + W])
+bank = np.where(mn < big_, mn, elev)
+wl = np.maximum(bank - 0.6, 0.2)
 elev = np.where(inland, wl - 2.5, elev); elev = np.where(sea, -5.0, elev)
 wt = np.where(sea, 2, np.where(inland, 1, 0)).astype(np.uint8)       # B channel: bits 0-2 land cover, bits 3-4 water (1 inland, 2 sea)
 cv = (cv & 7) | (wt << 3)
