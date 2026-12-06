@@ -396,6 +396,7 @@ function buildTile(key,d){
       [L.r,L.y,L.a,L.g].forEach((im,k)=>{const lx=-.51+k*.34;put(vis,i*4+k,Ml.copy(Mh).multiply(new THREE.Matrix4().makeTranslation(lx,0,0)));put(im,i,Ml.copy(Mh).multiply(new THREE.Matrix4().makeTranslation(lx,0,.152)));im.setColorAt(i,SIGCOL.off);});});
     psig.forEach((v,i)=>{q4.setFromEuler(e4.set(0,v.th,0));m4.compose(new V3(v.x,0,v.z),q4,one);put(pp,i,m4);Mh.compose(new V3(v.x,2.75,v.z),q4,one);put(ph,i,Ml.copy(Mh).multiply(new THREE.Matrix4().makeTranslation(0,0,.16)));
       put(L.ps,i,Ml.copy(Mh).multiply(new THREE.Matrix4().makeTranslation(0,.2,.295)));put(L.pw,i,Ml.copy(Mh).multiply(new THREE.Matrix4().makeTranslation(0,-.2,.295)));L.ps.setColorAt(i,SIGCOL.off);L.pw.setColorAt(i,SIGCOL.off);});
+    for(const kk in L)L[kk].setColorAt(0,SIGCOL.off);   /* every lamp mesh needs instanceColor, even an empty one, or the shared shader breaks */
     SIGSETS.push({g,L,veh:vsig,ped:psig});}
   scene.add(g);colls.forEach(collAdd);runs.forEach(r=>ROADS.push(r));
   return {g,colls,runs};
