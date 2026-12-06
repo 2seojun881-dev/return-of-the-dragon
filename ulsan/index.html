@@ -195,12 +195,15 @@ MAT.slab=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalne
 /* ================= geometry helpers ================= */
 const facing=(a,b,c,n)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];return (uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2];};
 /* ===== terrain: 30 m height grid from Copernicus DEM (height.png: R*256+G = (m+50)*10, B = land cover) ===== */
-let THM=null,TLC=null,THI=null;
-function terr(x,z){if(!THM)return 0;const fx=Math.max(0,Math.min(THI.w-1.001,(x-THI.x0)/THI.step)),fz=Math.max(0,Math.min(THI.h-1.001,(z-THI.z0)/THI.step)),i=fx|0,j=fz|0,a=fx-i,b=fz-j,W=THI.w,k=j*W+i;
-  return (THM[k]*(1-a)+THM[k+1]*a)*(1-b)+(THM[k+W]*(1-a)+THM[k+W+1]*a)*b;}
+let THM=null,TLC=null,THI=null,TLH=null,TWT=null;   /* THM: ground incl. carved river/sea beds, TLH: land height (water filled to the banks) */
+function terr(x,z){return bil(TLH,x,z);}
+function terrB(x,z){return bil(THM,x,z);}
+function waterAt(x,z){if(!TWT)return null;const i=Math.round((x-THI.x0)/THI.step),j=Math.round((z-THI.z0)/THI.step);if(i<0||j<0||i>=THI.w||j>=THI.h)return null;const k=j*THI.w+i,w=TWT[k];return w===1?THM[k]+2.5:w===2?0:null;}
+function bil(HA,x,z){if(!HA)return 0;const fx=Math.max(0,Math.min(THI.w-1.001,(x-THI.x0)/THI.step)),fz=Math.max(0,Math.min(THI.h-1.001,(z-THI.z0)/THI.step)),i=fx|0,j=fz|0,a=fx-i,b=fz-j,W=THI.w,k=j*W+i;
+  return (HA[k]*(1-a)+HA[k+1]*a)*(1-b)+(HA[k+W]*(1-a)+HA[k+W+1]*a)*b;}
 async function loadHeights(url){const r=await fetch(url);if(!r.ok)throw new Error('height '+r.status);const bm=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);const d=g.getImageData(0,0,c.width,c.height).data,n=c.width*c.height;
-  THM=new Float32Array(n);TLC=new Uint8Array(n);for(let i=0;i<n;i++){THM[i]=(d[i*4]*256+d[i*4+1])/10-50;TLC[i]=d[i*4+2];}}
+  THM=new Float32Array(n);TLH=new Float32Array(n);TLC=new Uint8Array(n);TWT=new Uint8Array(n);for(let i=0;i<n;i++){THM[i]=(d[i*4]*256+d[i*4+1])/10-50;TLC[i]=d[i*4+2]&7;TWT[i]=d[i*4+2]>>3;TLH[i]=THM[i]+(TWT[i]===1?3.5:TWT[i]===2?5.5:0);}}
 /* lay flat ground geometry (roads, markings, kerbs, areas) on the terrain: split long triangles, then lift every vertex */
 function drape(G,maxL,hf){if(!G.p.length||!THM&&!hf)return;hf=hf||terr;const P=G.p,N=G.n,U=G.u,C=G.c,oP=[],oN=[],oU=[],oC=C?[]:null,M2=maxL*maxL;
   const V=i=>({p:[P[i*3],P[i*3+1],P[i*3+2]],n:[N[i*3],N[i*3+1],N[i*3+2]],u:[U[i*2],U[i*2+1]],c:C?[C[i*3],C[i*3+1],C[i*3+2]]:null});
@@ -300,11 +303,17 @@ function buildTile(key,d){
         C.quad([ax,.95,az],[bx,.95,bz],[ex,.95,ez],[cx,.95,cz],[0,1,0],[[0,0],[L/2,0],[L/2,.2],[0,.2]]);}
       const o=hw+.3;C.quad([a[0]+nx*o,-1.2,a[1]+nz*o],[b[0]+nx*o,-1.2,b[1]+nz*o],[b[0]-nx*o,-1.2,b[1]-nz*o],[a[0]-nx*o,-1.2,a[1]-nz*o],[0,-1,0],[[0,0],[L/2,0],[L/2,1],[0,1]]);}
     const segL=[];let tot=0;for(let i=0;i<p.length-1;i++){const L=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]);segL.push(L);tot+=L;}
-    const hf=(x,z)=>{const q=polyS(p,x,z);return deckAt(info,layer,info[5]+q.s,q.x,q.z);};
+    const hf=(x,z)=>{const q=polyS(p,x,z);return deckAt(info,layer,info[5]+(info[6]||1)*q.s,q.x,q.z);};
     for(const [src,dst] of [[R,RB],[M,MB],[C,CB],[A,AB],[TA,TB]]){drape(src,9,hf);const ap=(d0,s0)=>{for(let i=0;i<s0.length;i++)d0.push(s0[i]);};ap(dst.p,src.p);ap(dst.n,src.n);ap(dst.u,src.u);if(src.c){const dc=dst.col();while(dc.length<dst.p.length-src.p.length)dc.push(1,1,1);ap(dc,src.c);}else if(dst.c){while(dst.c.length<dst.p.length)dst.c.push(1,1,1);}}
+    /* approach ramps: where the deck is low, its sides are solid retaining walls down to the ground (like a real 고가차도 ramp) */
+    {let acc2=0;for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],L=segL[i];if(L<.05){continue;}const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux,n=Math.max(1,Math.ceil(L/5));
+      for(let k=0;k<n;k++){const t0=L*k/n,t1=L*(k+1)/n;for(const sd of [1,-1]){const o=(hw+.3)*sd,P0=[a[0]+ux*t0+nx*o,a[1]+uz*t0+nz*o],P1=[a[0]+ux*t1+nx*o,a[1]+uz*t1+nz*o];
+        const d0=deckAt(info,layer,info[5]+(info[6]||1)*(acc2+t0),a[0]+ux*t0,a[1]+uz*t0),d1=deckAt(info,layer,info[5]+(info[6]||1)*(acc2+t1),a[0]+ux*t1,a[1]+uz*t1),g0=terr(P0[0],P0[1]),g1=terr(P1[0],P1[1]);
+        if(d0-g0>6.5&&d1-g1>6.5)continue;PIER.quad([P0[0],g0-.3,P0[1]],[P1[0],g1-.3,P1[1]],[P1[0],d1-1.2,P1[1]],[P0[0],d0-1.2,P0[1]],[nx*sd,0,nz*sd],[[0,0],[(t1-t0)/2,0],[(t1-t0)/2,1],[0,1]]);}}
+      acc2+=L;}}
     /* piers every ~28 m where the deck is well above the ground */
     let acc=0;for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],L=segL[i];if(L<.05)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux;
-      for(let t=(14-acc%28+28)%28;t<L;t+=28){const x=a[0]+ux*t,z=a[1]+uz*t,dk=deckAt(info,layer,info[5]+acc+t,x,z),g=terr(x,z);if(dk-g<3)continue;
+      for(let t=(14-acc%28+28)%28;t<L;t+=28){const x=a[0]+ux*t,z=a[1]+uz*t,dk=deckAt(info,layer,info[5]+(info[6]||1)*(acc+t),x,z),g=terr(x,z);if(dk-g<3)continue;
         const hwp=Math.min(hw*.45,4),hd=.7,y0=g-.5,y1=dk-1.2,cs=[[-hwp,-hd],[hwp,-hd],[hwp,hd],[-hwp,hd]].map(([o,f])=>[x+nx*o+ux*f,z+nz*o+uz*f]);
         for(let k=0;k<4;k++){const c0=cs[k],c1=cs[(k+1)%4],ex=c1[0]-c0[0],ez=c1[1]-c0[1],l=Math.hypot(ex,ez);PIER.quad([c0[0],y0,c0[1]],[c1[0],y0,c1[1]],[c1[0],y1,c1[1]],[c0[0],y1,c0[1]],[ez/l,0,-ex/l],[[0,0],[l/2,0],[l/2,(y1-y0)/2],[0,(y1-y0)/2]]);}}
       acc+=L;}
@@ -324,7 +333,7 @@ function buildTile(key,d){
         if(gp<=7){R.quad([a[0]+lx*o0,y,a[1]+lz*o0],[a[0]+lx*o1,y,a[1]+lz*o1],[b[0]+lx*o1,y,b[1]+lz*o1],[b[0]+lx*o0,y,b[1]+lz*o0],[0,1,0],[[0,0],[0,.5],[sg.L/8,.5],[sg.L/8,0]]);}
         else{A.quad([a[0]+lx*o0,.05,a[1]+lz*o0],[a[0]+lx*o1,.05,a[1]+lz*o1],[b[0]+lx*o1,.05,b[1]+lz*o1],[b[0]+lx*o0,.05,b[1]+lz*o0],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],rgb(0x6f9a52));
           for(let s=4;s<sg.L;s+=9){const x=a[0]+sg.ux*s+lx*(hw+gp/2),z=a[1]+sg.uz*s+lz*(hw+gp/2);if(!nearJ(x,z,2))trees.push([x,z]);}}});}
-    runs.push({p,w,cls,lanes,ow:!!ow,name:ni>=0?N[ni]:'',segs,len:s0,gap:r.gap,deck:isDeck?((info,ly)=>(sr,x,z)=>{if(x==null){const q=atRun({segs,len:s0},sr);x=q.x;z=q.z;}return deckAt(info,ly,info[5]+sr,x,z);})(r[7],layer):null});
+    runs.push({p,w,cls,lanes,ow:!!ow,name:ni>=0?N[ni]:'',segs,len:s0,gap:r.gap,deck:isDeck?((info,ly)=>(sr,x,z)=>{if(x==null){const q=atRun({segs,len:s0},sr);x=q.x;z=q.z;}return deckAt(info,ly,info[5]+(info[6]||1)*sr,x,z);})(r[7],layer):null});
     // ---- lane markings (Korea: right-hand traffic, yellow centre line, white dashed lanes)
     const line=(off,width,col,dash)=>{for(const sg of segs){let st=null;const step=1.5;
         for(let s=0;s<=sg.L+1e-6;s+=step){const ss=Math.min(s,sg.L),x=sg.a[0]+sg.ux*ss+sg.nx*off,z=sg.a[1]+sg.uz*ss+sg.nz*off;
@@ -427,7 +436,7 @@ function buildTile(key,d){
       signQ(SN,cx,yy-sh2,cz,s.n,sw,sh2,sl);}
   }
   const add=m=>{if(m){m.updateMatrix();g.add(m);}};
-  bFlush();for(const G of [A,Wt,R,M,C,TA])drape(G,9);
+  bFlush();for(const G of [A,R,M,C,TA])drape(G,9);drape(Wt,9,(x,z)=>{const wl=waterAt(x,z);return wl!=null?wl-1.2:terr(x,z)+.02;});
   add(RB.mesh(MAT.asphalt,1));add(MB.mesh(MAT.mark));add(CB.mesh(MAT.curb,2));add(AB.mesh(MAT.area,1));add(TB.mesh(MAT.tactile,1));add(PIER.mesh(MAT.curb,2));
   add(A.mesh(MAT.area,1));add(Wt.mesh(MAT.water,1));add(R.mesh(MAT.asphalt,1));add(M.mesh(MAT.mark));add(C.mesh(MAT.curb,1));add(TA.mesh(MAT.tactile,1));
   FB.forEach((b,i)=>add(b.mesh(FMAT[i],2)));add(SH.mesh(MAT.shop,2));add(SL.mesh(MAT.slab,2));add(CN.mesh(MAT.canopy,2));add(RF.mesh(MAT.roof,1));add(RG.mesh(MAT.roofG,1));add(SN.mesh(MAT.sign,1));add(TR.mesh(MAT.trad,2));add(TL.mesh(MAT.tile,2));
@@ -509,15 +518,26 @@ function buildBig(){const A=new GB(),Wt=new GB();const AC={park:rgb(0x7fae62),wo
 const GROUND={N:120,S:2400,cx:1e9,cz:1e9};const ground=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);
   const n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute('pave',new THREE.Float32BufferAttribute(new Float32Array(n).fill(1),1));
   const m=new THREE.Mesh(g,MAT.ground);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m;})();
+/* sea, rivers and lakes: one surface on the same grid as the ground, at sea level / the river's water level; on land its
+   vertices sit under the ground, so the shore is where the water meets the bank */
+const WATER_N=(()=>{const c=cvs(256,256,(g,w,h)=>{const im=g.createImageData(w,h),H=new Float32Array(w*h);
+    for(let o=0;o<5;o++){const f=2<<o,amp=1/(o+1);for(let y=0;y<h;y++)for(let x=0;x<w;x++)H[y*w+x]+=amp*Math.sin((x/w)*f*6.283+Math.sin((y/h)*f*6.283*.7+o)*1.7)*Math.cos((y/h)*f*6.283+o*2.1);}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,dx=H[y*w+(x+1)%w]-H[y*w+(x-1+w)%w],dy=H[((y+1)%h)*w+x]-H[((y-1+h)%h)*w+x],L=Math.hypot(dx,dy,1.2);
+      im.data[i*4]=(-dx/L*.5+.5)*255;im.data[i*4+1]=(-dy/L*.5+.5)*255;im.data[i*4+2]=(1.2/L*.5+.5)*255;im.data[i*4+3]=255;}g.putImageData(im,0,0);});
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+MAT.sea=new THREE.MeshStandardMaterial({color:0x1d4e66,roughness:.08,metalness:.15,normalMap:WATER_N,normalScale:new THREE.Vector2(.55,.55),transparent:true,opacity:.9,envMapIntensity:1.3});
+const water=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,MAT.sea);m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=1;m.visible=false;scene.add(m);return m;})();
 MAT.ground.vertexColors=true;MAT.ground.polygonOffset=true;MAT.ground.polygonOffsetFactor=2;MAT.ground.polygonOffsetUnits=4;MAT.ground.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float pave;\nvarying float vPave;').replace('#include <uv_vertex>','#include <uv_vertex>\nvPave=pave;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPave;').replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 texelColor=mapTexelToLinear(texture2D(map,vUv));diffuseColor*=mix(vec4(1.0),texelColor,vPave);\n#endif');};
-const LCOL=[null,[.36,.55,.68],[.3,.46,.26],[.45,.6,.34],[.62,.65,.45],[.84,.79,.62],[.76,.74,.71]];
+const LCOL=[null,[.36,.55,.68],[.3,.46,.26],[.45,.6,.34],[.62,.65,.45],[.84,.79,.62],[.76,.74,.71],[.5,.46,.36]];
 function groundUpdate(F,force){const st=60,cx=Math.round(F.x/st)*st,cz=Math.round(F.z/st)*st;if(!force&&cx===GROUND.cx&&cz===GROUND.cz)return;GROUND.cx=cx;GROUND.cz=cz;
-  const g=ground.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,K=g.attributes.pave,N=GROUND.N+1,h=GROUND.S/2,sp=GROUND.S/GROUND.N;
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=cx-h+i*sp,z=cz-h+j*sp;P.setXYZ(k,x-cx,terr(x,z)-.04,z-cz);U.setXY(k,x/4,-z/4);
-    let lc=0;if(TLC){const gi=Math.round((x-THI.x0)/THI.step),gj=Math.round((z-THI.z0)/THI.step);if(gi>=0&&gj>=0&&gi<THI.w&&gj<THI.h)lc=TLC[gj*THI.w+gi];}
+  const g=ground.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,K=g.attributes.pave,N=GROUND.N+1,h=GROUND.S/2,sp=GROUND.S/GROUND.N,WP=water.geometry.attributes.position,WU=water.geometry.attributes.uv;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=cx-h+i*sp,z=cz-h+j*sp;P.setXYZ(k,x-cx,terrB(x,z)-.04,z-cz);U.setXY(k,x/4,-z/4);
+    let lc=0;if(TLC){const gi=Math.round((x-THI.x0)/THI.step),gj=Math.round((z-THI.z0)/THI.step);if(gi>=0&&gj>=0&&gi<THI.w&&gj<THI.h){lc=TLC[gj*THI.w+gi];if(TWT[gj*THI.w+gi])lc=7;}}
+    const wl=waterAt(x,z);WP.setXYZ(k,x-cx,wl!=null?wl:terrB(x,z)-3,z-cz);WU.setXY(k,x/14,-z/14);
     const c=LCOL[lc];if(c){C.setXYZ(k,c[0],c[1],c[2]);K.setX(k,0);}else{C.setXYZ(k,1,1,1);K.setX(k,1);}}
-  P.needsUpdate=U.needsUpdate=C.needsUpdate=K.needsUpdate=true;g.computeVertexNormals();ground.position.set(cx,0,cz);}
+  P.needsUpdate=U.needsUpdate=C.needsUpdate=K.needsUpdate=true;g.computeVertexNormals();ground.position.set(cx,0,cz);
+  WP.needsUpdate=WU.needsUpdate=true;water.geometry.computeBoundingSphere();water.position.set(cx,0,cz);water.visible=!!TWT;}
 
 /* ================= vehicles ================= */
 function plateTex(txt){return tex(cvs(256,64,(g,w,h)=>{g.fillStyle='#f4f4f0';g.fillRect(0,0,w,h);g.strokeStyle='#222';g.lineWidth=4;g.strokeRect(2,2,w-4,h-4);g.fillStyle='#111';g.font='900 40px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+2);}));}
@@ -841,7 +861,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
    if(k<1){cp.x=sx0+(cp.x-sx0)*k;cp.z=sz0+(cp.z-sz0)*k;cp.y=sy0+(cp.y-sy0)*k+.6;CAMIN=1;}}camera.position.lerp(cp,Math.min(1,dt*(CAMIN?14:MODE==='car'?5:7)));CAMIN=0;if(hitB(camera.position.x,camera.position.z,0)){const b=hitB(camera.position.x,camera.position.z,0);if(camera.position.y<b.ht)camera.position.copy(cp);}if(SHAKE>0){SHAKE-=dt;camera.position.x+=(Math.random()-.5)*SHAKE;camera.position.y+=(Math.random()-.5)*SHAKE*.5;}
   camera.position.y=Math.max(camera.position.y,terr(camera.position.x,camera.position.z)+.8);camera.lookAt(F.x+fx*5,1.5+terr(F.x+fx*5,F.z+fz*5),F.z+fz*5);if(window.__ulCam){camera.position.set(...window.__ulCam[0]);camera.lookAt(...window.__ulCam[1]);}if(window.__ulTop){camera.position.set(F.x,window.__ulTop+tF,F.z+.01);camera.lookAt(F.x,tF,F.z);}
   sky.position.copy(camera.position);sky.material.uniforms.t.value=now/1000;
-  groundUpdate(F);
+  groundUpdate(F);WATER_N.offset.set(now*.00002,now*.000013);
   sun.position.set(F.x-80,140,F.z+60);sun.target.position.set(F.x,0,F.z);
   updTraffic(dt);pedUpdate(dt);updSignals();
   slow-=dt;if(slow<=0){slow=.35;streamTiles(false);const h=hoodAt(F.x,F.z);if(h!==curHood){curHood=h;$('#hood').textContent=h;const b=$('#banner');b.textContent=h;b.classList.add('on');clearTimeout(hoodT);hoodT=setTimeout(()=>b.classList.remove('on'),2200);}
