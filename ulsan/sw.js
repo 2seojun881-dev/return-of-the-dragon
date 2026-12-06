@@ -2,6 +2,7 @@
 const API = 'https://api.faceforking.com';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', () => {});   // lets the browser offer 「앱 설치」; requests go to the network as usual
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let d = { title: '울산소통', text: '새 소식이 있어요', room: '' };

@@ -64,7 +64,9 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
 #fAcc .row{display:flex;gap:14px;align-items:center;font:700 13px 'Noto Sans KR'}#fAcc .rb{flex-direction:row!important;align-items:center;gap:5px!important;font-size:15px!important}
 #geoL{font:700 12px/1.35 'Noto Sans KR'!important;align-items:flex-start!important}#geoL input{margin-top:2px}
 #aMsg{min-height:18px;font:700 13px 'Noto Sans KR';color:#ffe08a;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-#go{margin-top:2px!important;width:100%}#goSolo{border:0;background:none;color:#fff;font:700 13px 'Noto Sans KR';text-decoration:underline;cursor:pointer;opacity:.85}
+#go{margin-top:2px!important;width:100%}#bInstall{border:2px solid #fff;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:900 14px 'Noto Sans KR';padding:10px;cursor:pointer}#bInstall[hidden]{display:none}
+#iosHelp{position:fixed;inset:0;z-index:11;background:rgba(10,14,20,.75);display:grid;place-items:center;padding:16px}#iosHelp>div{background:#f4f1ea;border:3px solid #1b4f9c;border-radius:14px;padding:16px;width:min(340px,92vw);font:600 14px/1.6 'Noto Sans KR';color:#222}#iosHelp b{color:#1b4f9c;font-size:16px}#iosHelp button{margin-top:10px;width:100%;border:0;border-radius:8px;background:#1b4f9c;color:#fff;padding:10px;font:900 14px 'Noto Sans KR'}
+#goSolo{border:0;background:none;color:#fff;font:700 13px 'Noto Sans KR';text-decoration:underline;cursor:pointer;opacity:.85}
 #chat{position:fixed;z-index:4;left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 92px);width:min(300px,42vw);display:flex;flex-direction:column;gap:5px;pointer-events:none}
 #clog{max-height:30vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font:700 12.5px/1.35 'Noto Sans KR';color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 #clog div{background:rgba(0,0,0,.28);padding:2px 7px;border-radius:7px;align-self:flex-start;max-width:100%;word-break:break-all}#clog b{color:#ffd34d}#clog .sys{color:#bfe3ff}#clog .err{color:#ff9d9d}
@@ -125,13 +127,15 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
  <label>나이<input id="iAge" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 20"></label></div>
  <label id="claimL" hidden>운영자 코드<input id="iClaim" maxlength="20" autocomplete="off" placeholder="처음 한 번만"></label>
  <label>비밀번호<input id="iPw" type="password" maxlength="32" autocomplete="current-password" placeholder="4자 이상" required></label>
- <label class="rb" id="geoL"><input type="checkbox" id="iGeo"> 내 실제 위치 사용에 동의해요 (현재 위치에서 시작 · 📍 위치 보내기)</label>
+ <label class="rb" id="geoL"><input type="checkbox" id="iGeo"> 내 실제 위치 사용에 동의해요 (현재 위치에서 시작 · 📍 실제 위치 전송)</label>
  <div id="aMsg" role="status"></div>
  <button id="go" type="submit" disabled>불러오는 중…</button>
  <button id="goSolo" type="button">로그인 없이 둘러보기</button>
+ <button id="bInstall" type="button" hidden>📲 휴대폰 바탕화면에 앱으로 설치</button>
 </form></div></div>
+<div id="iosHelp" hidden><div><b>📲 아이폰에 앱으로 설치</b><br>1. 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요<br>2. <b>「홈 화면에 추가」</b>를 눌러요<br>3. 오른쪽 위 <b>「추가」</b>를 누르면 바탕화면에 울산소통 아이콘이 생겨요<br><small>※ Safari에서만 돼요. 인스타 안이라면 ⋯ → 「Safari로 열기」 먼저</small><button type="button" id="iosOk">알겠어요</button></div></div>
 <div id="chat" hidden><div id="clog" aria-live="polite"></div><form id="cform" onsubmit="return false"><input id="cin" maxlength="120" placeholder="전체 채팅 (엔터로 보내기)" autocomplete="off"><button id="csend" type="submit">보내기</button></form>
-<div id="cbtns"><button type="button" id="cBig">🗨 크게 보기</button><button type="button" id="cLoc" title="지금 내 위치를 주소와 함께 보내요">📍 위치 보내기</button><button type="button" id="cAlert" hidden>🚨 운영 알림<i id="aBadge" hidden></i></button><button type="button" id="cRooms">👥 모임방<i id="cBadge" hidden></i></button></div><div id="cwho"></div></div>
+<div id="cbtns"><button type="button" id="cBig">🗨 크게 보기</button><button type="button" id="cLoc" title="휴대폰의 실제 위치를 주소와 함께 보내요">📍 실제 위치 전송</button><button type="button" id="cAlert" hidden>🚨 운영 알림<i id="aBadge" hidden></i></button><button type="button" id="cRooms">👥 모임방<i id="cBadge" hidden></i></button></div><div id="cwho"></div></div>
 <div id="rooms" hidden><div id="rbox">
  <div id="rlist"><div class="rhead"><b>울산 모임방</b><button type="button" class="rOri" title="세로·가로 바꾸기">⟲ 세로</button><button type="button" id="rClose" aria-label="닫기">✕</button></div>
   <div id="rtabs"><button type="button" id="rtMine" class="on">참여 중</button><button type="button" id="rtAll">전체 방</button><button type="button" id="rtNew">＋ 방 만들기</button></div>
@@ -140,9 +144,9 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
   <form id="rNew" hidden onsubmit="return false"><label>방 제목<input id="rnTitle" maxlength="30" placeholder="예: 삼산동 맛집 모임"></label><label>비밀번호 (비우면 누구나 입장)<input id="rnPw" maxlength="20" autocomplete="off" placeholder="선택"></label><label>최대 인원<select id="rnMax"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option>100</option></select></label><button type="submit" id="rnGo">만들기</button></form>
   <button type="button" id="rPush">🔔 알림 켜기 (게임을 꺼도 새 글 알림)</button></div>
  <div id="rview" hidden><div class="rhead"><button type="button" id="rBack" aria-label="목록으로">‹</button><b id="rvTitle"></b><button type="button" class="rOri" title="세로·가로 바꾸기">⟲ 세로</button><button type="button" id="rLeave">나가기</button></div>
-  <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="지금 내 위치 보내기">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">보내기</button></form></div>
+  <div id="rmsgs"></div><form id="rform" onsubmit="return false"><button type="button" id="rLoc" title="실제 위치 전송">📍</button><input id="rin" maxlength="120" placeholder="메시지" autocomplete="off"><button type="submit">보내기</button></form></div>
 </div></div><div id="toast" hidden></div>
-<div id="geoAsk" hidden><div><b>📍 내 실제 위치를 사용할까요?</b><p>지금 계신 곳에서 게임을 시작하고, 「위치 보내기」로 다른 사람에게 내 위치(주소)를 보낼 때 써요. 휴대폰 위치 권한도 함께 물어봐요. 언제든 시작 화면에서 끌 수 있어요.</p><div class="row"><button type="button" id="gaNo">나중에</button><button type="button" id="gaYes">동의하고 사용</button></div></div></div>
+<div id="geoAsk" hidden><div><b>📍 내 실제 위치를 사용할까요?</b><p>지금 계신 곳에서 게임을 시작하고, 「실제 위치 전송」으로 다른 사람에게 내 위치(주소)를 보낼 때 써요. 휴대폰 위치 권한도 함께 물어봐요. 언제든 시작 화면에서 끌 수 있어요.</p><div class="row"><button type="button" id="gaNo">나중에</button><button type="button" id="gaYes">동의하고 사용</button></div></div></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보 · 지형: Copernicus DEM · 차로: 국가교통정보센터</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1191,6 +1195,17 @@ let PENDING_ROOM=new URLSearchParams(location.search).get('room');$('#cin').addE
 let accMode='new';function updClaim(){$('#claimL').hidden=!(accMode==='new'&&$('#iName').value.trim()==='울산');}
 $('#iName').addEventListener('input',()=>updClaim());
 for(const [id,md] of [['#tNew','new'],['#tLog','log']])$(id).onclick=()=>{accMode=md;$('#tNew').classList.toggle('on',md==='new');$('#tLog').classList.toggle('on',md==='log');$('#newOnly').hidden=md!=='new';$('#iPw').autocomplete=md==='new'?'new-password':'current-password';updClaim();$('#aMsg').textContent='';if(!$('#go').disabled)$('#go').textContent=md==='new'?'만들고 시작':'로그인';};
+/* 📲 install as an app: Chrome's install prompt, the iPhone home-screen steps, or leave the Instagram/Kakao in-app browser first */
+let INSTALL_EVT=null;const STANDALONE=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;$('#bInstall').hidden=false;if(new URLSearchParams(location.search).get('install')==='1')$('#bInstall').classList.add('pulse');});
+addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('바탕화면에 울산소통이 설치됐어요');});
+if(!STANDALONE){$('#bInstall').hidden=false;if('serviceWorker' in navigator&&!/Instagram|FBAN|FBAV|KAKAOTALK/i.test(navigator.userAgent))navigator.serviceWorker.register('sw.js').catch(()=>{});}
+$('#bInstall').onclick=async()=>{const ua=navigator.userAgent,inapp=/Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(|Line\/|DaumApps/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua);
+  if(inapp){if(/Android/.test(ua)){const u=(location.origin+location.pathname).replace(/^https?:\/\//,'');location.href='intent://'+u+'?install=1#Intent;scheme=https;package=com.android.chrome;end';}else{$('#iosHelp').hidden=false;toast('먼저 오른쪽 위 ⋯ → 「Safari로 열기」를 눌러 주세요');}return;}
+  if(INSTALL_EVT){INSTALL_EVT.prompt();const r=await INSTALL_EVT.userChoice.catch(()=>null);INSTALL_EVT=null;if(r&&r.outcome==='accepted')$('#bInstall').hidden=true;return;}
+  if(ios){$('#iosHelp').hidden=false;return;}
+  toast('브라우저 메뉴 ⋮ → 「홈 화면에 추가」 또는 「앱 설치」를 눌러 주세요');};
+$('#iosOk').onclick=()=>{$('#iosHelp').hidden=true;};
 /* ================= boot ================= */
 window.__ulAcc=ACC;window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
 async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(!onp||!r.body)return r.json();const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;onp(n);}const a=new Uint8Array(n);let o=0;for(const c of ch){a.set(c,o);o+=c.length;}return JSON.parse(new TextDecoder().decode(a));}
