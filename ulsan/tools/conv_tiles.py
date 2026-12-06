@@ -12,7 +12,8 @@ import json, math, os, sys
 import osmium
 
 SRC, OUT = sys.argv[1], sys.argv[2]
-GIS = sys.argv[3] if len(sys.argv) > 3 else None
+GIS = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
+NL = sys.argv[4] if len(sys.argv) > 4 else None
 LAT0, LON0 = 35.5394, 129.3114          # 울산광역시청
 KX, KZ = 111320 * math.cos(math.radians(LAT0)), 110540
 T = 500                                  # tile size (m)
@@ -48,6 +49,10 @@ def fl(p): return [round(c, 1) for q in p for c in q]
 def tkey(x, z): return (math.floor(x / T), math.floor(z / T))
 
 tiles = {}
+NLK = None
+if NL:
+    import nodelink
+    NLK = nodelink.load(NL, xy)
 def tile(k): return tiles.setdefault(k, {'b': [], 'r': [], 'a': [], 'x': [], 's': [], 'n': [], '_n': {}})
 def tname(t, n):
     if not n: return -1
@@ -218,6 +223,19 @@ class H(osmium.SimpleHandler):
             if bridge: layer = max(1, layer)          # layer > 0: bridge / flyover deck
             elif tunnel: layer = min(-1, layer)       # layer < 0: underpass (지하차도) / tunnel
             else: layer = 0
+            if NLK and cls <= 9 and len(pts) >= 2 and num(tg.get('lanes')) is None:
+                # official lanes per direction from the national node-link data (sampled along the way)
+                votes = []
+                for k in range(len(pts) - 1):
+                    m = NLK(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1])
+                    if m: votes.append(m)
+                if votes:
+                    fw = max(v['fw'] for v in votes); bw = max(v['bw'] for v in votes)
+                    nl = fw if ow else (fw + bw if fw and bw else 2 * max(fw, bw))
+                    if nl: lanes = int(min(12, nl)); w_ = num(tg.get('width')) or lanes * LANE_W + (1 if cls <= 4 and not ow else 0)
+                    kinds = [v['kind'] for v in votes]
+                    if not layer and not tg.get('tunnel') and kinds.count('u') + kinds.count('t') > len(kinds) / 2: layer = -1   # 지하차도 the map missed
+                    if not layer and kinds.count('f') + kinds.count('b') > len(kinds) / 2 and cls <= 5: layer = 1               # 고가/교량 the map missed
             r = [round(w_, 1), cls, lanes, 1 if ow else 0, layer]
             last = len(refs) - 1
             for i, (ref, (x, z)) in enumerate(zip(refs, pts)):
@@ -362,7 +380,7 @@ for p in places:
 xs = [i[0] for i in index]; zs = [i[1] for i in index]
 box = [min(xs) * T, min(zs) * T, (max(xs) + 1) * T, (max(zs) + 1) * T]
 json.dump({'o': [LAT0, LON0], 'T': T, 'box': box, 'tiles': index, 'places': pl, 'hoods': hoods,
-           'src': '© OpenStreetMap contributors (ODbL)' + (' · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형)' if GIS else '')}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+           'src': '© OpenStreetMap contributors (ODbL)' + (' · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형)' if GIS else '') + (' · 차로: 국가교통정보센터 표준노드링크' if NL else '')}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump(big, open(os.path.join(OUT, 'big.json'), 'w'), separators=(',', ':'))
 
 # overview map

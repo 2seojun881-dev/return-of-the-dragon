@@ -23,6 +23,10 @@ jobs:
         run: |
           git fetch -q --depth=1 origin ulsan-bldg-src
           mkdir bldg && git archive FETCH_HEAD | tar -x -C bldg && cd bldg && unzip -q *.zip && ls -la
+      - name: 표준노드링크 받기 (ulsan-roads-src 브랜치, 국가교통정보센터)
+        run: |
+          git fetch -q --depth=1 origin ulsan-roads-src
+          mkdir nl && git archive FETCH_HEAD | tar -x -C nl && cd nl && unzip -q -o *.zip && ls -la
       - name: 대한민국 OSM 받기
         run: curl -fsSL --retry 6 --retry-all-errors --retry-delay 15 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -la kr.osm.pbf
       - name: 지형 높이 받기 (Copernicus DEM GLO-30)
@@ -31,14 +35,14 @@ jobs:
       - name: 울산만 자르기
         run: osmium extract -b 128.95,35.32,129.47,35.73 kr.osm.pbf -o ulsan.osm.pbf && ls -la ulsan.osm.pbf
       - name: 게임 타일 만들기
-        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out "$(ls bldg/*.shp | head -1)" && python3 ulsan/tools/render_map.py out 4096 && python3 ulsan/tools/dem.py out Copernicus_*.tif && du -sh out && ls out | head
+        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out "$(ls bldg/*.shp | head -1)" nl/MOCT_LINK.shp && python3 ulsan/tools/render_map.py out 4096 && python3 ulsan/tools/dem.py out Copernicus_*.tif && du -sh out && ls out | head
       - name: ulsan-data 브랜치에 올리기
         run: |
           cd out
           git init -q -b ulsan-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "울산 지도 타일 · 데이터 © OpenStreetMap 기여자 (ODbL) · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형) · 지형: Copernicus DEM GLO-30 © DLR/Airbus (EU Copernicus) · $(date -u +%F)" > README.txt
+          echo "울산 지도 타일 · 데이터 © OpenStreetMap 기여자 (ODbL) · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형) · 지형: Copernicus DEM GLO-30 © DLR/Airbus (EU Copernicus) · 차로: 국가교통정보센터 표준노드링크 · $(date -u +%F)" > README.txt
           git add -A && git commit -qm "Ulsan map tiles $(date -u +%F)"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push -f origin ulsan-data
