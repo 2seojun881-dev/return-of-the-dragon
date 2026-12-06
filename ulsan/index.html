@@ -359,8 +359,9 @@ function buildTile(key,d){
     if(cls>=10)continue;
     if(ow&&r.gap){segs.forEach(sg=>{const gp=r.gap[sg.i];if(!gp)return;const lx=-sg.nx,lz=-sg.nz,o0=hw,o1=hw+gp/2,a=sg.a,b=sg.b;
         if(gp<=7){R.quad([a[0]+lx*o0,y,a[1]+lz*o0],[a[0]+lx*o1,y,a[1]+lz*o1],[b[0]+lx*o1,y,b[1]+lz*o1],[b[0]+lx*o0,y,b[1]+lz*o0],[0,1,0],[[0,0],[0,.5],[sg.L/8,.5],[sg.L/8,0]]);}
-        else{A.quad([a[0]+lx*o0,.05,a[1]+lz*o0],[a[0]+lx*o1,.05,a[1]+lz*o1],[b[0]+lx*o1,.05,b[1]+lz*o1],[b[0]+lx*o0,.05,b[1]+lz*o0],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],rgb(0xa9a59c));   /* median: paved concrete island, not grass */
-          for(let s=4;s<sg.L;s+=9){const x=a[0]+sg.ux*s+lx*(hw+gp/2),z=a[1]+sg.uz*s+lz*(hw+gp/2);if(!nearJ(x,z,2))trees.push([x,z]);}}});}
+        else if(gp<=14&&sg.L>25){   /* wide median: only a kerbed strip down the middle, nothing painted across junction mouths */
+          const cx0=(a[0]+b[0])/2,cz0=(a[1]+b[1])/2;if(nearJ(cx0+lx*(hw+gp/2),cz0+lz*(hw+gp/2),sg.L/2+4))return;
+          for(let s=8;s<sg.L-6;s+=10){const x=a[0]+sg.ux*s+lx*(hw+gp/2),z=a[1]+sg.uz*s+lz*(hw+gp/2);if(!nearJ(x,z,8))trees.push([x,z]);}}});}
     if(!isDeck&&cls<=9&&THM)for(const sg of segs){const n=Math.max(1,Math.ceil(sg.L/6));for(let k=0;k<n;k++){const t0=sg.L*k/n,t1=sg.L*(k+1)/n;for(const sd of [1,-1]){const o=(hw+.05)*sd,P0=[sg.a[0]+sg.ux*t0+sg.nx*o,sg.a[1]+sg.uz*t0+sg.nz*o],P1=[sg.a[0]+sg.ux*t1+sg.nx*o,sg.a[1]+sg.uz*t1+sg.nz*o];
       const y0=terr(P0[0],P0[1])+.06,y1=terr(P1[0],P1[1])+.06,b0=terrB(P0[0],P0[1])-.3,b1=terrB(P1[0],P1[1])-.3;if(y0-b0<.7&&y1-b1<.7)continue;   /* embankment under a road that runs above the ground (river banks) */
       PIER.quad([P0[0],b0,P0[1]],[P1[0],b1,P1[1]],[P1[0],y1,P1[1]],[P0[0],y0,P0[1]],[sg.nx*sd,0,sg.nz*sd],[[0,0],[(t1-t0)/2,0],[(t1-t0)/2,1],[0,1]]);}}}
