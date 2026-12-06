@@ -56,7 +56,7 @@ def tname(t, n):
 big, places, hoods = [], [], []
 nodeuse = {}   # road node id -> [count, x, z, best class]
 
-bridges = []
+bridges = []; bridge_refs = []; plain_ends = []; refxy = {}
 def emit_way(r, name, p, deck):
     """split a polyline into runs that stay inside one tile; deck = (ax, az, bx, bz, chain length, offset of p[0], direction)"""
     cum = [0.0]
@@ -66,7 +66,8 @@ def emit_way(r, name, p, deck):
         if deck:
             ax, az, bx, bz, L, off, dr = deck
             rec.append([round(ax, 1), round(az, 1), round(bx, 1), round(bz, 1), round(L, 1), round(off + dr * cum[i0], 1), dr])
-        t['r'].append(rec)
+        t['r'].append(rec); out.append((rec, cum[i0]))
+    out = []
     run = [p[0]]; k0 = tkey(*p[0]); i0 = 0
     for qi in range(1, len(p)):
         q = p[qi]
@@ -75,6 +76,7 @@ def emit_way(r, name, p, deck):
             put(k0, run, i0); run = [run[-1]]; i0 = qi - 1
         k0 = mk; run.append(q)
     put(k0, run, i0)
+    return out
 
 def emit_bridges():
     """bridge ways that continue into each other (same layer, ends within 1.5 m) form one deck: one rise and one fall.
@@ -88,7 +90,7 @@ def emit_bridges():
                 for dz in (-1, 0, 1): ends.setdefault((kx + dx, kz + dz, r[4]), set()).add(i)
     def unit(u, v):
         dx, dz = v[0] - u[0], v[1] - u[1]; L = math.hypot(dx, dz) or 1; return dx / L, dz / L
-    used = set(); nchain = 0
+    used = set(); nchain = 0; chains = []; deck_recs = {}
     for i0 in range(len(bridges)):
         if i0 in used: continue
         chain = [(i0, 1)]; used.add(i0)
@@ -122,6 +124,7 @@ def emit_bridges():
             offs.append((j, dj, s_acc, Lj)); s_acc += Lj
             pts_chain += pj if not pts_chain else pj[1:]
         A, B = pts_chain[0], pts_chain[-1]
+        chains.append((pts_chain, s_acc, bridges[i0][0][4], offs))
         if bridges[i0][0][4] < 0 and len(pts_chain) >= 2:
             # tunnel portals: the approach roads outside them ramp down, so every tile near a portal gets told where it is
             w0 = bridges[i0][0][0]
@@ -133,12 +136,50 @@ def emit_bridges():
                     for oz in (-1, 0, 1): tile((tx + ox, tz + oz)).setdefault('pt', []).append(rec)
         for j, dj, sa, Lj in offs:
             r, name, p, a, b = bridges[j]
-            emit_way(r, name, p, (A[0], A[1], B[0], B[1], s_acc, sa if dj == 1 else sa + Lj, dj))
+            deck_recs[j] = emit_way(r, name, p, (A[0], A[1], B[0], B[1], s_acc, sa if dj == 1 else sa + Lj, dj))
     print('bridge ways', len(bridges), 'decks', nchain)
+    # where a deck end or an ordinary road meets the middle of another deck (on/off ramps), give it that deck's height there
+    G = 25; grid = {}
+    for ci, (pc, L, layer, offs) in enumerate(chains):
+        if layer <= 0: continue
+        s0 = 0.0
+        for k in range(len(pc) - 1):
+            a, b = pc[k], pc[k + 1]; l = math.hypot(b[0] - a[0], b[1] - a[1])
+            for gx in range(math.floor(min(a[0], b[0]) / G), math.floor(max(a[0], b[0]) / G) + 1):
+                for gz in range(math.floor(min(a[1], b[1]) / G), math.floor(max(a[1], b[1]) / G) + 1): grid.setdefault((gx, gz), []).append((ci, a, b, s0, l))
+            s0 += l
+    def attach(x, z, skip):
+        best = None
+        for ci, a, b, s0, l in grid.get((math.floor(x / G), math.floor(z / G)), ()):
+            if ci == skip or l < .01: continue
+            t = max(0, min(l, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l)); px, pz = a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l
+            d = math.hypot(px - x, pz - z); s = s0 + t; L = chains[ci][1]
+            if d < 2.5 and 20 < s < L - 20 and (best is None or d < best[0]): best = (d, ci, s)
+        if not best: return None
+        pc, L = chains[best[1]][0], chains[best[1]][1]
+        return [round(pc[0][0], 1), round(pc[0][1], 1), round(pc[-1][0], 1), round(pc[-1][1], 1), round(L, 1), round(best[2], 1), chains[best[1]][2]]
+    na = 0
+    for ci, (pc, L, layer, offs) in enumerate(chains):
+        if layer <= 0: continue
+        ea, eb = attach(pc[0][0], pc[0][1], ci), attach(pc[-1][0], pc[-1][1], ci)
+        if not (ea or eb): continue
+        for j, dj, sa, Lj in offs:
+            for rec, c0 in deck_recs.get(j, ()): rec[7] += [ea or 0, eb or 0]; na += 1
+    nr = 0
+    for a, b, recs, p in plain_ends:
+        ea, eb = attach(p[0][0], p[0][1], -1), attach(p[-1][0], p[-1][1], -1)
+        if not (ea or eb) or not recs: continue
+        Lw = sum(math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]) for k in range(1, len(p)))
+        for rec, c0 in recs: rec.append(['R', ea or 0, eb or 0, round(Lw, 1), round(c0, 1)]); nr += 1
+    print('ramp ends attached', na, 'ordinary roads ramped onto decks', nr)
 
 class H(osmium.SimpleHandler):
     def node(self, n):
         tg = n.tags; name = tg.get('name:ko') or tg.get('name')
+        if tg.get('highway') == 'crossing' or tg.get('crossing') not in (None, 'no') and tg.get('railway') is None:
+            x, z = xy(n.location.lat, n.location.lon); tile(tkey(x, z)).setdefault('cw', []).append([round(x, 1), round(z, 1)])   # real crosswalks
+        if tg.get('highway') == 'traffic_signals':
+            x, z = xy(n.location.lat, n.location.lon); tile(tkey(x, z)).setdefault('ts', []).append([round(x, 1), round(z, 1)])
         if not name: return
         x, z = xy(n.location.lat, n.location.lon)
         pl = tg.get('place')
@@ -154,6 +195,12 @@ class H(osmium.SimpleHandler):
         cls = ROADS.get(hw) if hw else None
         if cls is None and tg.get('waterway') not in ('river', 'stream', 'canal'): return
         if tg.get('area') == 'yes': return
+        if hw in ('footway', 'path') and tg.get('footway') == 'crossing':       # crossing drawn as a short way: its middle is the crosswalk
+            try:
+                a, b = w.nodes[0].location, w.nodes[len(w.nodes) - 1].location; x, z = xy((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+                tile(tkey(x, z)).setdefault('cw', []).append([round(x, 1), round(z, 1)])
+            except Exception: pass
+            return
         try: pts = [xy(n.lat, n.lon) for n in w.nodes]; refs = [n.ref for n in w.nodes]
         except osmium.InvalidLocationError: return
         if len(pts) < 2: return
@@ -180,8 +227,9 @@ class H(osmium.SimpleHandler):
                 if 0 < i < last: u[4] = 1   # the road runs through this node
         p = simp(pts, .6)
         if cls is not None and r[4] != 0:           # bridges and tunnels are emitted after all ways are read, so connected decks can share one profile
-            bridges.append((r, name, p, refs[0], refs[-1])); return
-        emit_way(r, name, p, None)
+            bridges.append((r, name, p, refs[0], refs[-1])); bridge_refs.append(refs); return
+        recs = emit_way(r, name, p, None)
+        if cls is not None and cls <= 9: plain_ends.append((refs[0], refs[-1], recs, p))
 
     def area(self, a):
         tg = a.tags
@@ -331,7 +379,7 @@ try:
             if len(f) >= 6: d.polygon(P(f), fill=COL.get(k, (210, 210, 200)))
     for t in tiles.values():
         for r in sorted(t['r'], key=lambda r: -r[1] if r[1] != 99 else -100):
-            f = r[-1]; cls = r[1]
+            f = r[6]; cls = r[1]
             if cls == 99: d.line(P(f), fill=(127, 179, 218), width=2)
             elif cls <= 5: d.line(P(f), fill=(255, 214, 120) if cls <= 1 else (255, 255, 255), width=3 if cls <= 2 else 2)
             elif cls <= 9: d.line(P(f), fill=(250, 248, 242), width=1)

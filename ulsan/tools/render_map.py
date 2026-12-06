@@ -22,7 +22,7 @@ for t in tiles:
     for k, ni, f in t['a']:
         if k == 'water' and len(f) >= 6: d.polygon(P(f), fill=WATER)
     for r in t['r']:
-        if r[1] == 99: d.line(P(r[-1]), fill=WATER, width=max(1, round(r[0] * S)))
+        if r[1] == 99: d.line(P(r[6]), fill=WATER, width=max(1, round(r[0] * S)))
 for t in tiles:
     for b in t['b']:
         if len(b[3]) >= 6: d.polygon(P(b[3]), fill=(185, 178, 165))
@@ -30,7 +30,7 @@ for t in tiles:
     for r in sorted(t['r'], key=lambda r: -r[1]):
         if r[1] >= 99 or r[1] > 9: continue
         col = (247, 201, 91) if r[1] <= 1 else (255, 255, 255) if r[1] <= 4 else (246, 243, 236)
-        d.line(P(r[-1]), fill=col, width=max(1, round(r[0] * S * 1.6)))
+        d.line(P(r[6]), fill=col, width=max(1, round(r[0] * S * 1.6)))
 im = im.quantize(colors=48)
 im.save(os.path.join(OUT, 'map.png'), optimize=True)
 print('map.png', im.size, os.path.getsize(os.path.join(OUT, 'map.png')))
