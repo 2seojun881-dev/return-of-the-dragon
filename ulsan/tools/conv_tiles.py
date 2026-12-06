@@ -87,6 +87,8 @@ class H(osmium.SimpleHandler):
             w_ = num(tg.get('width')) or (lanes * LANE_W + (1 if cls <= 4 and not ow else 0) if lanes else {10: 6, 11: 2.4, 12: 3}.get(cls, 3))
             layer = int(num(tg.get('layer')) or 0) if tg.get('bridge') or tg.get('tunnel') else 0
             if tg.get('tunnel') in ('yes', 'building_passage'): return   # skip tunnels
+            bridge = tg.get('bridge') not in (None, 'no')
+            if bridge: layer = max(1, layer)          # layer > 0 now always means a bridge / flyover deck
             r = [round(w_, 1), cls, lanes, 1 if ow else 0, layer]
             last = len(refs) - 1
             for i, (ref, (x, z)) in enumerate(zip(refs, pts)):
@@ -95,14 +97,23 @@ class H(osmium.SimpleHandler):
                 u[0] += 1; u[3] = min(u[3], cls)
                 if 0 < i < last: u[4] = 1   # the road runs through this node
         p = simp(pts, .6)
+        cum = [0.0]
+        for i in range(1, len(p)): cum.append(cum[-1] + math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
+        deck = cls is not None and r[4] > 0
+        def put(k, run, i0):
+            t = tile(k); rec = r + [tname(t, name), fl(run)]
+            # bridges: whole-way ends (abutments), way length and where this piece starts, so the game can build one smooth deck across tiles
+            if deck: rec.append([round(p[0][0], 1), round(p[0][1], 1), round(p[-1][0], 1), round(p[-1][1], 1), round(cum[-1], 1), round(cum[i0], 1)])
+            t['r'].append(rec)
         # split the polyline into runs that stay inside one tile
-        run = [p[0]]; k0 = tkey(*p[0])
-        for q in p[1:]:
+        run = [p[0]]; k0 = tkey(*p[0]); i0 = 0
+        for qi in range(1, len(p)):
+            q = p[qi]
             mk = tkey((run[-1][0] + q[0]) / 2, (run[-1][1] + q[1]) / 2)
             if mk != k0 and len(run) > 1:
-                t = tile(k0); t['r'].append(r + [tname(t, name), fl(run)]); run = [run[-1]]
+                put(k0, run, i0); run = [run[-1]]; i0 = qi - 1
             k0 = mk; run.append(q)
-        t = tile(k0); t['r'].append(r + [tname(t, name), fl(run)])
+        put(k0, run, i0)
 
     def area(self, a):
         tg = a.tags
