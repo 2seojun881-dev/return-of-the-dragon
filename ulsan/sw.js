@@ -11,7 +11,7 @@ self.addEventListener('push', e => {
       const r = await fetch(API + '/ul/push/peek', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ endpoint: sub ? sub.endpoint : '' }) });
       d = await r.json();
     } catch (x) {}
-    await self.registration.showNotification(d.title || '울산소통', { body: d.text, tag: 'ul-' + (d.room || 'all'), renotify: true, icon: 'icon.png', badge: 'icon.png', data: { room: d.room }, vibrate: [120, 60, 120] });
+    await self.registration.showNotification(d.title || '울산소통', { body: d.text, tag: 'ul-' + (d.room || 'all'), renotify: true, icon: 'icon-v2.png', badge: 'icon-v2.png', data: { room: d.room }, vibrate: [120, 60, 120] });
   })());
 });
 self.addEventListener('notificationclick', e => {
