@@ -77,28 +77,43 @@ def emit_way(r, name, p, deck):
     put(k0, run, i0)
 
 def emit_bridges():
-    """bridge ways that continue into each other (same layer, joined end to end) form one deck: one rise and one fall"""
+    """bridge ways that continue into each other (same layer, ends within 1.5 m) form one deck: one rise and one fall.
+    Where several decks meet (ramps), the chain goes on along the straightest one."""
+    def key(q): return (round(q[0] / 1.5), round(q[1] / 1.5))
     ends = {}
     for i, (r, name, p, a, b) in enumerate(bridges):
-        ends.setdefault((a, r[4]), []).append(i); ends.setdefault((b, r[4]), []).append(i)
-    used = set()
+        for q in (p[0], p[-1]):
+            kx, kz = key(q)
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1): ends.setdefault((kx + dx, kz + dz, r[4]), set()).add(i)
+    def unit(u, v):
+        dx, dz = v[0] - u[0], v[1] - u[1]; L = math.hypot(dx, dz) or 1; return dx / L, dz / L
+    used = set(); nchain = 0
     for i0 in range(len(bridges)):
         if i0 in used: continue
-        # walk the chain both ways from i0 through nodes shared by exactly two decks
         chain = [(i0, 1)]; used.add(i0)
         for side in (1, -1):
             cur, d = i0, side
             while True:
                 r, name, p, a, b = bridges[cur]
-                node = b if d == 1 else a
-                nb = [j for j in ends.get((node, r[4]), []) if j != cur]
-                if len(nb) != 1 or nb[0] in used: break
-                j = nb[0]; used.add(j)
-                rj, nj, pj, aj, bj = bridges[j]
-                dj = 1 if aj == node else -1         # walk on through j in this direction
+                pc = p if d == 1 else p[::-1]
+                node = pc[-1]; hd = unit(pc[-2], pc[-1])
+                best = None
+                for j in ends.get((*key(node), r[4]), ()):
+                    if j == cur or j in used: continue
+                    pj = bridges[j][2]; rj = bridges[j][0]
+                    if math.hypot(pj[0][0] - node[0], pj[0][1] - node[1]) < 1.5: dj, pd = 1, pj
+                    elif math.hypot(pj[-1][0] - node[0], pj[-1][1] - node[1]) < 1.5: dj, pd = -1, pj[::-1]
+                    else: continue
+                    if rj[3] and r[3] and dj != d: continue          # one-way decks only continue forwards
+                    al = sum(x * y for x, y in zip(hd, unit(pd[0], pd[1])))
+                    if al > .6 and (best is None or al > best[0]): best = (al, j, dj)
+                if not best: break
+                _, j, dj = best; used.add(j)
                 if side == 1: chain.append((j, dj))
                 else: chain.insert(0, (j, -dj))
                 cur, d = j, dj
+        nchain += 1
         # lay the chain out end to end and give every member its offset and direction
         pts_chain = []; offs = []; s_acc = 0.0
         for j, dj in chain:
@@ -110,6 +125,7 @@ def emit_bridges():
         for j, dj, sa, Lj in offs:
             r, name, p, a, b = bridges[j]
             emit_way(r, name, p, (A[0], A[1], B[0], B[1], s_acc, sa if dj == 1 else sa + Lj, dj))
+    print('bridge ways', len(bridges), 'decks', nchain)
 
 class H(osmium.SimpleHandler):
     def node(self, n):
