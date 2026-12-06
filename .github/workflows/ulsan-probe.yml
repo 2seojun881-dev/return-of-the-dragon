@@ -1,0 +1,37 @@
+# 울산 드라이브 · 공공데이터포털 건물정보 확인용 (임시)
+name: 울산 건물정보 확인
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ulsan-probe.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 페이지 받기
+        run: |
+          mkdir out && cd out
+          for u in "https://www.data.go.kr/data/15029175/standard.do?format=md" \
+                   "https://www.data.go.kr/catalog/15029175/standard.json" \
+                   "https://www.data.go.kr/catalog/15123970/openapi.json" \
+                   "https://www.data.go.kr/data/15029175/standard.do" ; do
+            f=$(echo "$u" | md5sum | cut -c1-8)
+            echo "$f $u" >> index.txt
+            curl -sS -L -m 60 -A "Mozilla/5.0" "$u" -o "$f.txt" -w "$f %{http_code} %{size_download}\n" >> index.txt 2>&1 || echo "$f FAIL" >> index.txt
+          done
+          cat index.txt
+      - name: 브랜치에 올리기
+        run: |
+          cd out
+          git init -q -b ulsan-probe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "probe $(date -u +%FT%T)"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -f origin ulsan-probe
+        env:
+          GH_TOKEN: ${{ github.token }}
