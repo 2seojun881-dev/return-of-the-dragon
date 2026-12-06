@@ -471,14 +471,18 @@ function buildTile(key,d){
   endBridge();
   // ---- crosswalks at junctions (Korean zebra: 45 cm bars, 4-5 m deep), stop lines, traffic signals
   const vsig=[],psig=[];const realCW=d.g?(d.cw||[]):null,cwUsed=new Set();
-  for(const j of jx)for(const rr of runs){if(rr.cls>6||rr.w<5.5)continue;const p=rr.p;const major=j.r>=8;
+  for(const j of jx){if(j.cw0==null){let m=0;for(const o of runs){if(o.cls>9)continue;for(const v of o.p)if(Math.hypot(v[0]-j.x,v[1]-j.z)<1.5){const g=o.gap?Math.max(0,...o.gap.filter(x=>x>0&&x<=7)):0;m=Math.max(m,o.w/2+(o.ow&&g?g:0));}}j.cw0=Math.max(j.r,m+2.2)+.6;}   /* crosswalks start beyond the widest crossing road, so they never run into each other */
+  for(const rr of runs){if(rr.cls>6||rr.w<5.5)continue;const p=rr.p;const major=j.r>=8;
     if(major&&j.jk==null){j.jk=Math.abs(Math.round(j.x*3.1+j.z*7.7));}
-    for(const [i,dir] of [[0,1],[p.length-1,-1]].concat(p.slice(1,-1).map((q,k)=>[k+1,0]))){const q=p[i];if(Math.hypot(q[0]-j.x,q[1]-j.z)>1)continue;
-      const arms=dir?[dir]:[1,-1];for(const dd of arms){const n=p[i+dd];if(!n)continue;const dx=n[0]-q[0],dz=n[1]-q[1],L=Math.hypot(dx,dz);if(L<j.r+3)continue;const ux=dx/L,uz=dz/L,nx=-uz,nz=ux,c0=j.r+.6,hw=rr.w/2-.4;
+    for(const [i,dir] of [[0,1],[p.length-1,-1]].concat(p.slice(1,-1).map((q,k)=>[k+1,0]))){const q=p[i];if(Math.hypot(q[0]-j.x,q[1]-j.z)>(rr.w>12?3:1))continue;   /* wide roads: the simplified line can pass a couple of metres from the junction node */
+      const arms=dir?[dir]:[1,-1];for(const dd of arms){const n=p[i+dd];if(!n)continue;const dx=n[0]-q[0],dz=n[1]-q[1],L=Math.hypot(dx,dz);if(L<j.r+3)continue;const ux=dx/L,uz=dz/L,nx=-uz,nz=ux,c0=j.cw0,hw=rr.w/2-.4;
         const CW=rr.w>=12?5:4;
         const rotary=/로터리/.test(rr.name)||runs.some(o=>/로터리/.test(o.name)&&o.p.some(v=>Math.hypot(v[0]-j.x,v[1]-j.z)<4)),bigJ=j.r>=8&&rr.cls<=4&&!rotary&&(d.ts||[]).length+1>0;
-        const hasCW=!realCW||bigJ||(d.ts||[]).some(t=>Math.hypot(t[0]-j.x,t[1]-j.z)<30)||realCW.some((c,ci)=>{const vx=c[0]-q[0],vz=c[1]-q[1],t=vx*ux+vz*uz,l=Math.abs(vx*nx+vz*nz);if(t>c0-8&&t<c0+CW+14&&l<rr.w/2+3){cwUsed.add(ci);return true;}return false;});
-        if(hasCW)for(const sd of [1,-1]){const ex=q[0]+ux*(c0+CW/2)+nx*sd*(rr.w/2+1.1),ez=q[1]+uz*(c0+CW/2)+nz*sd*(rr.w/2+1.1),hl=CW/2;TA.quad([ex-ux*hl-nx*.4,.07,ez-uz*hl-nz*.4],[ex+ux*hl-nx*.4,.07,ez+uz*hl-nz*.4],[ex+ux*hl+nx*.4,.07,ez+uz*hl+nz*.4],[ex-ux*hl+nx*.4,.07,ez-uz*hl+nz*.4],[0,1,0],[[0,0],[3,0],[3,1],[0,1]]);}
+        const ccx=q[0]+ux*(c0+2.2),ccz=q[1]+uz*(c0+2.2),inX=runs.some(o=>{if(o===rr||o.cls>9)return false;for(const sg of o.segs){if(Math.abs(sg.ux*ux+sg.uz*uz)>.7)continue;   /* the same road carrying on is not a crossing road */
+          const t=Math.max(0,Math.min(sg.L,(ccx-sg.a[0])*sg.ux+(ccz-sg.a[1])*sg.uz));if(Math.hypot(sg.a[0]+sg.ux*t-ccx,sg.a[1]+sg.uz*t-ccz)<o.w/2+.5)return true;}return false;})||jx.some(o=>o!==j&&o.r>=8&&Math.hypot(o.x-ccx,o.z-ccz)<o.r);   /* would sit inside the junction box (several junction nodes on wide roads) */
+        const hasCW=!inX&&(!realCW||bigJ||(d.ts||[]).some(t=>Math.hypot(t[0]-j.x,t[1]-j.z)<30)||realCW.some((c,ci)=>{const vx=c[0]-q[0],vz=c[1]-q[1],t=vx*ux+vz*uz,l=Math.abs(vx*nx+vz*nz);if(t>c0-8&&t<c0+CW+14&&l<rr.w/2+3){cwUsed.add(ci);return true;}return false;}));
+        const medSide=rr.ow&&rr.gap&&rr.gap.some(x=>x>0)?(dd===1?-1:1):0;   /* no tactile paving on the median side of a divided road */
+        if(hasCW)for(const sd of [1,-1]){if(sd===medSide)continue;const ex=q[0]+ux*(c0+CW/2)+nx*sd*(rr.w/2+1.1),ez=q[1]+uz*(c0+CW/2)+nz*sd*(rr.w/2+1.1),hl=CW/2;TA.quad([ex-ux*hl-nx*.4,.07,ez-uz*hl-nz*.4],[ex+ux*hl-nx*.4,.07,ez+uz*hl-nz*.4],[ex+ux*hl+nx*.4,.07,ez+uz*hl+nz*.4],[ex-ux*hl+nx*.4,.07,ez-uz*hl+nz*.4],[0,1,0],[[0,0],[3,0],[3,1],[0,1]]);}
         const nb=Math.max(2,Math.floor((2*hw+.45)/.9)),o0=-(nb*.9-.45)/2;
         if(hasCW)for(let k=0;k<nb;k++){const o=o0+k*.9,ax=q[0]+ux*c0+nx*o,az=q[1]+uz*c0+nz*o;M.quad([ax,.075,az],[ax+nx*.45,.075,az+nz*.45],[ax+nx*.45+ux*CW,.075,az+nz*.45+uz*CW],[ax+ux*CW,.075,az+uz*CW],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],WHITE);}
         const incoming=!rr.ow||dd===-1,sl=c0+CW+1.2,sx=q[0]+ux*sl,sz=q[1]+uz*sl,w0=rr.ow?hw:0;   /* incoming lanes lie on the -n side of the arm */
@@ -487,9 +491,9 @@ function buildTile(key,d){
         let a=Math.atan2(uz,ux);if(j.a0==null)j.a0=a;const grp=Math.cos(2*(a-j.a0))>0?0:1;
         if(hasCW)for(const sd of [1,-1]){const x=q[0]+ux*(c0+CW+.4)+nx*sd*(rr.w/2+.9),z=q[1]+uz*(c0+CW+.4)+nz*sd*(rr.w/2+.9);if(!hitTile(d,x,z))psig.push({x,z,th:Math.atan2(-nx*sd,-nz*sd),jk:j.jk,grp});}
         if(!incoming)continue;
-        const off=rr.w/2+1.3,armL=Math.min(9,rr.ow?off:rr.w/4+1.3),rx=uz,rz=-ux,px=q[0]-ux*(j.r+2.5)+rx*off,pz=q[1]-uz*(j.r+2.5)+rz*off;
+        const off=rr.w/2+1.3,armL=Math.min(9,rr.ow?off:rr.w/4+1.3),rx=uz,rz=-ux,px=q[0]-ux*(j.cw0+1.9)+rx*off,pz=q[1]-uz*(j.cw0+1.9)+rz*off;
         if(!hitTile(d,px,pz))vsig.push({x:px,z:pz,th:Math.atan2(ux,uz),armL,jk:j.jk,grp});
-        const segI=rr.segs.find(sg=>sg.i===i),sAt=i===p.length-1?rr.len:segI?segI.s0:0;(rr.sigs||(rr.sigs=[])).push({s:sAt,dir:dd===-1?1:-1,stop:sl+.6,jk:j.jk,grp});}}}
+        const segI=rr.segs.find(sg=>sg.i===i),sAt=i===p.length-1?rr.len:segI?segI.s0:0;(rr.sigs||(rr.sigs=[])).push({s:sAt,dir:dd===-1?1:-1,stop:sl+.6,jk:j.jk,grp});}}}}
   /* crosswalks away from junctions, where the map has one */
   if(realCW)realCW.forEach((c,ci)=>{if(cwUsed.has(ci))return;let best=null;for(const rr of runs){if(rr.cls>8||rr.w<4||rr.deck)continue;for(const sg of rr.segs){const t=Math.max(0,Math.min(sg.L,(c[0]-sg.a[0])*sg.ux+(c[1]-sg.a[1])*sg.uz)),ex=sg.a[0]+sg.ux*t-c[0],ez=sg.a[1]+sg.uz*t-c[1],dd=Math.hypot(ex,ez);
       if(dd<rr.w/2+1.5&&(!best||dd<best.d))best={d:dd,rr,sg,px:sg.a[0]+sg.ux*t,pz:sg.a[1]+sg.uz*t};}}
@@ -1093,7 +1097,16 @@ async function sendMyLoc(text,room){if(!(await askGeo())){toast('위치 사용�
   if(!netSend({t:'gps',x:Math.round(p[0]),z:Math.round(p[1])}))return false;
   const o={t:'c',m:text,loc:1,addr:addrAt(p[0],p[1])};if(room)o.room=room;return netSend(o);}
 const GTAG=g=>g==='f'?'(여)':g==='m'?'(남)':'';const OPN=n=>n==='울산'?'울산(운영자)':n;
-function locLink(loc){const a=document.createElement('span');a.className='loc';a.textContent='📍 '+(loc.a||'위치')+' · 눌러서 이동';a.onclick=e=>{e.stopPropagation();$('#rooms').hidden=true;teleport(loc.x,loc.z);toast((loc.a||'그 위치')+'(으)로 이동했어요');};return a;}
+/* how far a shared place is from where I really am: straight line × 1.3 for streets; walking 4.5 km/h, car 25 km/h in town */
+function tripText(loc,from){if(Math.hypot(loc.x-from[0],loc.z-from[1])<60)return '바로 근처예요';const d=Math.hypot(loc.x-from[0],loc.z-from[1])*1.3,km=d/1000,walk=Math.round(km/4.5*60),car=Math.max(1,Math.round(km/25*60+2));
+  return (km<1?Math.round(d/10)*10+'m':km.toFixed(1)+'km')+' · 걸어서 '+(walk>=60?Math.floor(walk/60)+'시간 '+(walk%60)+'분':walk+'분')+' · 차로 약 '+car+'분';}
+function locLink(loc){const a=document.createElement('span');a.className='loc';
+  const lab=()=>'📍 '+(loc.a||'위치')+(GEO.pos&&Date.now()-GEO.at<600000?' ('+tripText(loc,GEO.pos)+')':'')+' · 눌러서 이동';a.textContent=lab();
+  a.onclick=async e=>{e.stopPropagation();let info='';
+    if(GEO.ok){try{const p=await geoGet();info=inUlsan(p[0],p[1])?'\n내 실제 위치에서 '+tripText(loc,p):'\n(지금 계신 곳이 울산 밖이에요)';a.textContent=lab();}catch(x){}}
+    else info='\n(위치 사용에 동의하면 내 실제 위치에서 얼마나 걸리는지 보여 드려요)';
+    if(!confirm('「'+(loc.a||'그 위치')+'」(으)로 이동할까요?'+info))return;
+    $('#rooms').hidden=true;teleport(loc.x,loc.z);toast((loc.a||'그 위치')+'(으)로 이동했어요'+(info&&info.includes('걸어서')?' · '+info.split('에서 ')[1]:''));};return a;}
 const WORLD=[];
 function chatLine(n,m,cls,g,loc){if(cls!=='err'){WORLD.push({n:n||'안내',m,g,loc,at:Date.now(),sys:cls==='sys'||!n?1:0});if(WORLD.length>300)WORLD.shift();if(ROOMS.open==='__w'&&!$('#rooms').hidden){$('#rmsgs').append(roomMsgEl(WORLD[WORLD.length-1]));$('#rmsgs').scrollTop=1e9;}}const d=document.createElement('div');if(cls)d.className=cls;if(n){if(g){const t=document.createElement('span');t.className='gd'+(g==='f'?' f':'');t.textContent=GTAG(g);d.append(t);}const b=document.createElement('b');b.textContent=n+': ';d.append(b);}if(m)d.append(document.createTextNode(m+' '));if(loc){d.append(locLink(loc));d.style.pointerEvents='auto';}const L=$('#clog');L.append(d);while(L.children.length>8)L.firstChild.remove();}
 let toastT=0;function toast(t,onClick){const el=$('#toast');el.textContent=t;el.hidden=false;el.onclick=()=>{el.hidden=true;onClick&&onClick();};clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},3500);}
