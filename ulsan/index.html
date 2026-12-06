@@ -66,7 +66,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 <div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button></div>
 <div id="map" hidden><div id="mapbox"><canvas id="mapc"></canvas></div><div id="maplist"><h3>울산 지도</h3><small>지도를 누르면 그곳으로 이동해요</small><div id="lm"></div><button id="mapClose" type="button">닫기</button></div></div>
 <div id="title"><div><h1>울산 드라이브</h1><p>울산광역시의 실제 거리를 달려 보세요 · 삼산동 현대백화점 사거리에서 출발</p><div id="prog"><i id="progi"></i></div><button id="go" type="button" disabled>불러오는 중…</button></div></div>
-<div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자</div>
+<div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -362,8 +362,8 @@ function prepRoads(d){if(d._med)return;d._med=1;
           if(t>0&&t<45&&s2>=-.05*M&&s2<=1.05*M&&t<best){best=t;bw=o[0];}}}
       const gap=best<45?best-w/2-bw/2:0;gaps.push(gap>.2&&gap<32?gap:0);}
     r.gap=gaps;}}
-/* OpenStreetMap misses many buildings in Ulsan: line empty street fronts in busy tiles with generated shop buildings */
-function infill(d,key){prepRoads(d);if(d._inf)return;d._inf=1;const [tx,tz]=key.split('_').map(Number);let s=(tx*73856093^tz*19349663)>>>0||1;const R=()=>(s=s*16807%2147483647)/2147483647;
+/* OpenStreetMap misses many buildings in Ulsan: line empty street fronts in busy tiles with generated shop buildings (skipped for tiles built from the national building register, d.g) */
+function infill(d,key){prepRoads(d);if(d._inf||d.g)return;d._inf=1;const [tx,tz]=key.split('_').map(Number);let s=(tx*73856093^tz*19349663)>>>0||1;const R=()=>(s=s*16807%2147483647)/2147483647;
   const segs=[];let urban=0;for(const r of d.r){const [w,cls,,,,,f]=r;for(let i=0;i<f.length-2;i+=2){const L=Math.hypot(f[i+2]-f[i],f[i+3]-f[i+1]);segs.push([f[i],f[i+1],f[i+2],f[i+3],w/2]);if(cls>=2&&cls<=8&&cls!==5)urban+=L;
     const g=r.gap&&r.gap[i/2];if(g&&L>.5){const ux=(f[i+2]-f[i])/L,uz=(f[i+3]-f[i+1])/L,o=w/2+g/2;segs.push([f[i]+uz*o,f[i+1]-ux*o,f[i+2]+uz*o,f[i+3]-ux*o,g/2+.5]);}}}
   if(urban<1600)return;
