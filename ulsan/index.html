@@ -36,14 +36,16 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 @keyframes pu{50%{transform:scale(1.08)}}
 #side{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px + clamp(104px,19vw,160px) + 10px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #side button{min-width:52px;height:34px;border-radius:17px;padding:0 12px;font-size:12px}
-#map{position:fixed;inset:0;z-index:6;background:rgba(15,18,22,.72);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:12px;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-#mapbox{position:relative;overflow:hidden;border-radius:10px;background:#e2ddd2;touch-action:none}
-#mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
-#maplist{display:flex;flex-direction:column;gap:6px;overflow:auto;color:#fff}
-#maplist h3{margin:0 0 4px;font:400 22px/1 'Black Han Sans'}
-#maplist button{text-align:left;border:0;border-radius:8px;padding:9px 10px;background:rgba(255,255,255,.12);color:#fff;font:700 13px/1.25 'Noto Sans KR';cursor:pointer}
-#maplist button:hover{background:rgba(255,255,255,.22)}
-#maplist small{color:#c9cdd3;font-size:11px}
+#map{position:fixed;inset:0;z-index:6;background:#e2ddd2;touch-action:none}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map .mbtn{position:absolute;z-index:2;border:0;border-radius:50%;width:46px;height:46px;background:#fff;color:#1d2228;font:700 22px/1 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+#mapClose{top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
+#mapIn{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 122px)}
+#mapOut{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+#mapMe{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);color:#1f5ea8!important}
+#mapHint{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 11px;font:700 13px/1.3 'Noto Sans KR',sans-serif;color:#1d2228;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#lm{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left,0px));right:70px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#lm button{flex:none;border:0;border-radius:18px;padding:8px 12px;background:#fff;color:#1d2228;font:700 12px/1 'Noto Sans KR',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
 #title{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;color:#fff;padding:16px;background:linear-gradient(#5d8fc2,#a9c9e3 55%,#cfc8bb 55.2%,#8d9097)}
 #title h1{margin:0;font:400 clamp(40px,10vw,84px)/1 'Black Han Sans';letter-spacing:-.02em;text-shadow:0 3px 12px rgba(0,0,0,.35)}
 #title p{margin:10px 0 0;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -54,7 +56,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 #attr{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px));font-size:9px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000;white-space:nowrap}
 #attr a{color:inherit}
 @media (max-height:430px){#joy{width:108px;height:108px}#gas{width:66px;height:90px}#brk{width:66px;height:56px}#act{width:54px;height:54px}#spd b{font-size:28px}#hood{font-size:17px}}
-@media (max-width:560px){#map{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 150px}}
+
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="hud" id="tl"><div id="hood">울산</div><div id="road"></div></div>
@@ -64,7 +66,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#9fc3e0;color:var(--in
 <div id="joy"><i></i></div>
 <div id="pad"><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
 <div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button></div>
-<div id="map" hidden><div id="mapbox"><canvas id="mapc"></canvas></div><div id="maplist"><h3>울산 지도</h3><small>지도를 누르면 그곳으로 이동해요</small><div id="lm"></div><button id="mapClose" type="button">닫기</button></div></div>
+<div id="map" hidden><canvas id="mapc"></canvas><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
 <div id="title"><div><h1>울산 드라이브</h1><p>울산광역시의 실제 거리를 달려 보세요 · 삼산동 현대백화점 사거리에서 출발</p><div id="prog"><i id="progi"></i></div><button id="go" type="button" disabled>불러오는 중…</button></div></div>
 <div id="attr">지도 데이터 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 건물: 국토교통부 GIS건물통합정보</div>
 
@@ -275,7 +277,7 @@ function buildTile(key,d){
     if(cls>=10)continue;
     if(ow&&r.gap){segs.forEach(sg=>{const gp=r.gap[sg.i];if(!gp)return;const lx=-sg.nx,lz=-sg.nz,o0=hw,o1=hw+gp/2,a=sg.a,b=sg.b;
         if(gp<=7){R.quad([a[0]+lx*o0,y,a[1]+lz*o0],[a[0]+lx*o1,y,a[1]+lz*o1],[b[0]+lx*o1,y,b[1]+lz*o1],[b[0]+lx*o0,y,b[1]+lz*o0],[0,1,0],[[0,0],[0,.5],[sg.L/8,.5],[sg.L/8,0]]);}
-        else{A.quad([a[0]+lx*o0,.07,a[1]+lz*o0],[a[0]+lx*o1,.07,a[1]+lz*o1],[b[0]+lx*o1,.07,b[1]+lz*o1],[b[0]+lx*o0,.07,b[1]+lz*o0],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],rgb(0x6f9a52));
+        else{A.quad([a[0]+lx*o0,.05,a[1]+lz*o0],[a[0]+lx*o1,.05,a[1]+lz*o1],[b[0]+lx*o1,.05,b[1]+lz*o1],[b[0]+lx*o0,.05,b[1]+lz*o0],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],rgb(0x6f9a52));
           for(let s=4;s<sg.L;s+=9){const x=a[0]+sg.ux*s+lx*(hw+gp/2),z=a[1]+sg.uz*s+lz*(hw+gp/2);if(!nearJ(x,z,2))trees.push([x,z]);}}});}
     runs.push({p,w,cls,lanes,ow:!!ow,name:ni>=0?N[ni]:'',segs,len:s0,gap:r.gap});
     // ---- lane markings (Korea: right-hand traffic, yellow centre line, white dashed lanes)
@@ -380,6 +382,8 @@ function buildTile(key,d){
   // instanced street furniture
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),e4=new THREE.Euler(),one=new V3(1,1,1);
   if(lights.length)for(const geo of LIGHTS_GEO){const im=new THREE.InstancedMesh(geo,POLE_M,lights.length);lights.forEach(([x,z,a],i)=>{q4.setFromEuler(e4.set(0,a,0));m4.compose(new V3(x,0,z),q4,one);im.setMatrixAt(i,m4);});im.castShadow=true;g.add(im);}
+  {const onRoad=(x,z)=>{for(const rr of runs)for(const sg of rr.segs){const t=Math.max(0,Math.min(sg.L,(x-sg.a[0])*sg.ux+(z-sg.a[1])*sg.uz)),ex=sg.a[0]+sg.ux*t-x,ez=sg.a[1]+sg.uz*t-z;if(ex*ex+ez*ez<(rr.w/2+.6)*(rr.w/2+.6))return true;}return false;};
+    for(let i=trees.length-1;i>=0;i--)if(onRoad(trees[i][0],trees[i][1]))trees.splice(i,1);}   /* median greenery is only drawn under the asphalt, never on it */
   if(trees.length){const n=trees.length,c=new THREE.InstancedMesh(TREE_C,TREE_M,n),t=new THREE.InstancedMesh(TREE_T,TRUNK_M,n);trees.forEach(([x,z],i)=>{const k=.75+((x*13.1+z*7.7)%1+1)%1*.4;m4.compose(new V3(x,0,z),q4.setFromEuler(e4.set(0,x*7.3,0)),new V3(k,k,k));c.setMatrixAt(i,m4);t.setMatrixAt(i,m4);});c.castShadow=true;t.castShadow=true;g.add(c,t);}
   if(vsig.length||psig.length){const L={},Mh=new THREE.Matrix4(),Ml=new THREE.Matrix4(),put=(im,i,m)=>im.setMatrixAt(i,m);
     const mk=(geo,mat,n,shadow)=>{const im=new THREE.InstancedMesh(geo,mat,Math.max(1,n));im.count=n;if(shadow)im.castShadow=true;g.add(im);return im;};
@@ -644,20 +648,40 @@ function drawMini(){const F=focus(),W=320,R=W/2,span=230,k=R/span;mg.save();mg.f
   mg.fillStyle='#e04a3a';for(const t of TRAFFIC){mg.fillRect(t.x-2,t.z-2,4,4);}
   mg.restore();mg.fillStyle='#1f5ea8';mg.beginPath();mg.moveTo(R,R-13);mg.lineTo(R+9,R+9);mg.lineTo(R,R+4);mg.lineTo(R-9,R+9);mg.closePath();mg.fill();mg.strokeStyle='#fff';mg.lineWidth=2;mg.stroke();}
 let MAPIMG=null;
-function openMap(){$('#map').hidden=false;drawMap();}
+/* full map: same look as the minimap (north up). Zoomed out it shows map.png; zoomed in it draws the real roads and buildings
+   from the tiles (fetching the ones in view), so any place looks exactly like the minimap. Tap = teleport there. */
+const MAPV={x:0,z:0,mpp:20};   /* centre (m) and metres per screen pixel */
+function openMap(){const F=focus();MAPV.x=F.x;MAPV.z=F.z;MAPV.mpp=4;$('#map').hidden=false;drawMap();}
 $('#bMap').onclick=openMap;$('#mm').onclick=openMap;$('#mapClose').onclick=()=>{$('#map').hidden=true;};
-function drawMap(){const c=$('#mapc'),box=$('#mapbox'),W=box.clientWidth,H=box.clientHeight;c.width=W*Math.min(2,devicePixelRatio||1);c.height=H*Math.min(2,devicePixelRatio||1);const g=c.getContext('2d');g.setTransform(c.width/W,0,0,c.height/H,0,0);
-  g.fillStyle='#e2ddd2';g.fillRect(0,0,W,H);if(!MAPIMG)return;const B=IDX.box,bw=B[2]-B[0],bh=B[3]-B[1],s=Math.min(W/bw,H/bh)*MAPV.z,ox=W/2-(MAPV.x-B[0])*s,oz=H/2-(MAPV.z0-B[1])*s;
-  g.drawImage(MAPIMG,ox,oz,bw*s,bh*s);MAPV.s=s;MAPV.ox=ox;MAPV.oz=oz;
-  g.font='700 12px "Noto Sans KR",sans-serif';g.textAlign='center';for(const L of LMS){const x=ox+(L[2]-B[0])*s,y=oz+(L[3]-B[1])*s;g.fillStyle='#d8432f';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#16191d';g.fillText(L[0],x,y-8);}
-  const F=focus(),x=ox+(F.x-B[0])*s,y=oz+(F.z-B[1])*s;g.fillStyle='#1f5ea8';g.beginPath();g.arc(x,y,7,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}
-const MAPV={x:0,z0:0,z:3};
-{const mb=$('#mapbox');const P=new Map();let moved=0;
- mb.addEventListener('pointerdown',e=>{mb.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;});
- mb.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(P.size===2){const [a,b]=[...P.values()],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);P.set(e.pointerId,[e.clientX,e.clientY]);const [c,d]=[...P.values()];MAPV.z=Math.max(.8,Math.min(40,MAPV.z*Math.hypot(c[0]-d[0],c[1]-d[1])/Math.max(1,d0)));moved=9;drawMap();return;}
-   const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);MAPV.x-=dx/MAPV.s;MAPV.z0-=dy/MAPV.s;P.set(e.pointerId,[e.clientX,e.clientY]);drawMap();});
- mb.addEventListener('pointerup',e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(moved<8&&p){const r=mb.getBoundingClientRect(),B=IDX.box,x=B[0]+(e.clientX-r.left-MAPV.ox)/MAPV.s,z=B[1]+(e.clientY-r.top-MAPV.oz)/MAPV.s;teleport(x,z);}});
- mb.addEventListener('wheel',e=>{MAPV.z=Math.max(.8,Math.min(40,MAPV.z*(e.deltaY>0?.85:1.18)));drawMap();},{passive:true});}
+$('#mapIn').onclick=()=>{MAPV.mpp=Math.max(.35,MAPV.mpp/1.6);drawMap();};$('#mapOut').onclick=()=>{MAPV.mpp=Math.min(60,MAPV.mpp*1.6);drawMap();};
+$('#mapMe').onclick=()=>{const F=focus();MAPV.x=F.x;MAPV.z=F.z;drawMap();};
+let mapFetch=0;
+function drawMap(){const c=$('#mapc'),W=c.clientWidth,H=c.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
+  const g=c.getContext('2d'),k=1/MAPV.mpp;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#e2ddd2';g.fillRect(0,0,W,H);
+  const X=x=>W/2+(x-MAPV.x)*k,Y=z=>H/2+(z-MAPV.z)*k,x0=MAPV.x-W/2*MAPV.mpp,x1=MAPV.x+W/2*MAPV.mpp,z0=MAPV.z-H/2*MAPV.mpp,z1=MAPV.z+H/2*MAPV.mpp;
+  if(MAPIMG&&MAPIMG.complete&&IDX){const B=IDX.box;g.imageSmoothingEnabled=MAPV.mpp>3;g.drawImage(MAPIMG,X(B[0]),Y(B[1]),(B[2]-B[0])*k,(B[3]-B[1])*k);}
+  if(MAPV.mpp<6&&IDX){const T=IDX.T,want=[];for(const [tx,tz] of IDX.tiles){if((tx+1)*T<x0||tx*T>x1||(tz+1)*T<z0||tz*T>z1)continue;want.push(tx+'_'+tz);}
+    const ds=[];for(const key of want){let t=TILES.get(key);if(t&&t.data){ds.push(t.data);continue;}
+      if(!t){t={};TILES.set(key,t);}if(!t.loading&&mapFetch<6){mapFetch++;t.loading=true;fetch('data/t/'+key+'.json').then(r=>r.json()).then(js=>{t.data=js;}).catch(()=>{}).finally(()=>{mapFetch--;t.loading=false;if(!$('#map').hidden)drawMap();});}}
+    g.save();g.translate(W/2,H/2);g.scale(k,k);g.translate(-MAPV.x,-MAPV.z);g.lineCap=g.lineJoin='round';
+    const dpoly=(f)=>{g.moveTo(f[0],f[1]);for(let i=2;i<f.length;i+=2)g.lineTo(f[i],f[i+1]);g.closePath();};
+    g.fillStyle='#a9cbe0';for(const d of ds)for(const [kk,ni,f] of d.a){if(kk!=='water')continue;g.beginPath();dpoly(f);g.fill();}
+    g.fillStyle='#b9b2a5';for(const d of ds){g.beginPath();for(const b of d.b){dpoly(b[3]);if(b[4])for(const h of b[4])dpoly(h);}g.fill('evenodd');}
+    for(const cls of [9,8,7,6,5,4,3,2,1,0])for(const d of ds)for(const r of d.r){if(r[1]!==cls)continue;g.strokeStyle=cls<=1?'#f7c95b':cls<=4?'#ffffff':'#f6f3ec';g.lineWidth=Math.max(r[0],2.5*MAPV.mpp);const f=r[6];g.beginPath();g.moveTo(f[0],f[1]);for(let i=2;i<f.length;i+=2)g.lineTo(f[i],f[i+1]);g.stroke();}
+    g.fillStyle='#e04a3a';for(const t of TRAFFIC)g.fillRect(t.x-2*MAPV.mpp,t.z-2*MAPV.mpp,4*MAPV.mpp,4*MAPV.mpp);
+    g.restore();}
+  if(MAPV.mpp>2.5){g.font='700 12px "Noto Sans KR",sans-serif';g.textAlign='center';for(const L of LMS){const x=X(L[2]),y=Y(L[3]);if(x<-50||x>W+50||y<-20||y>H+20)continue;g.fillStyle='#d8432f';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(L[0],x,y-8);g.fillStyle='#16191d';g.fillText(L[0],x,y-8);}}
+  const F=focus(),hd=MODE==='car'?CAR.h:WALK.face,px=X(F.x),py=Y(F.z);g.save();g.translate(px,py);g.rotate(Math.PI-hd);g.fillStyle='#1f5ea8';g.beginPath();g.moveTo(0,-15);g.lineTo(10,10);g.lineTo(0,5);g.lineTo(-10,10);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();g.restore();
+  /* scale bar */const m=[20,50,100,200,500,1000,2000,5000,10000].find(v=>v/MAPV.mpp>70)||10000,bl=m/MAPV.mpp;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(12,H-78,bl+16,26);g.fillStyle='#1d2228';g.fillRect(20,H-60,bl,3);g.font='700 11px "Noto Sans KR",sans-serif';g.textAlign='left';g.fillText(m>=1000?m/1000+'km':m+'m',20,H-64);}
+{const mb=$('#mapc');const P=new Map();let moved=0,pd=0;
+ mb.addEventListener('pointerdown',e=>{mb.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const [a,b]=[...P.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+ mb.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;
+   if(P.size===2){P.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0)MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*pd/Math.max(1,d)));pd=d;moved=99;drawMap();return;}
+   const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);MAPV.x-=dx*MAPV.mpp;MAPV.z-=dy*MAPV.mpp;P.set(e.pointerId,[e.clientX,e.clientY]);drawMap();});
+ const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size<2)pd=0;if(e.type==='pointerup'&&moved<8&&p&&P.size===0){const r=mb.getBoundingClientRect();teleport(MAPV.x+(e.clientX-r.left-r.width/2)*MAPV.mpp,MAPV.z+(e.clientY-r.top-r.height/2)*MAPV.mpp);}};
+ mb.addEventListener('pointerup',up);mb.addEventListener('pointercancel',up);
+ mb.addEventListener('wheel',e=>{e.preventDefault();MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*(e.deltaY>0?1.2:.83)));drawMap();},{passive:false});
+ addEventListener('resize',()=>{if(!$('#map').hidden)drawMap();});}
 let LMS=[];
 const LMWANT=['현대백화점','롯데백화점','태화강 국가정원','십리대숲','울산대교','대왕암','일산해수욕장','울산대공원','울산역','울산대학교','장생포','간절곶','울산시청','울산광역시청','문수','태화루','성남동','진하해수욕장','강동','정자'];
 function buildLandmarks(){const out=[];for(const w of LMWANT){const p=IDX.places.find(q=>q[0].includes(w));if(p&&!out.some(o=>o[0]===p[0]))out.push(p);}LMS=out.slice(0,16);
@@ -665,8 +689,12 @@ function buildLandmarks(){const out=[];for(const w of LMWANT){const p=IDX.places
 function teleport(x,z){// find the nearest road point and put the car on it
   let best=null,bd=1e9;for(const [tx,tz] of IDX.tiles){const d=Math.hypot((tx+.5)*IDX.T-x,(tz+.5)*IDX.T-z);if(d<bd){bd=d;best=[tx,tz];}}
   const k=best[0]+'_'+best[1];CAR.v=0;
-  const go=()=>{const t=TILES.get(k);let p=[x,z],h=CAR.h;if(t&&t.data){let md=1e9;for(const r of t.data.r){if(r[1]>7)continue;const f=r[6];for(let i=0;i<f.length-2;i+=2){const d=Math.hypot(f[i]-x,f[i+1]-z);if(d<md){md=d;p=[f[i],f[i+1]];h=Math.atan2(f[i+2]-f[i],f[i+3]-f[i+1]);}}}}
-    MODE='car';WALK.g.visible=false;CAR.x=p[0];CAR.z=p[1];CAR.h=h;setUI();for(const tr of TRAFFIC)scene.remove(tr.g);TRAFFIC.length=0;camera.position.set(CAR.x,8,CAR.z+10);streamTiles(true);};
+  const go=()=>{MODE='car';WALK.g.visible=false;CAR.x=x;CAR.z=z;for(const tr of TRAFFIC)scene.remove(tr.g);TRAFFIC.length=0;streamTiles(true);
+    const S=CAR.g.userData,hl=S.len/2,hw=S.wid/2+.2,free=(px,pz,h)=>{const fx=Math.sin(h),fz=Math.cos(h);for(const [a,b] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[0,0],[hl,0],[-hl,0]])if(hitB(px+fx*a+fz*b,pz+fz*a-fx*b,.2))return false;return true;};
+    let best=null,bd=1e9;for(const r of ROADS){if(r.cls>7)continue;for(const sg of r.segs){for(let s0=0;s0<=sg.L;s0+=2){const s1=Math.min(s0,sg.L);
+      const lane=r.ow?0:LANE*.5,px=sg.a[0]+sg.ux*s1+sg.nx*lane,pz=sg.a[1]+sg.uz*s1+sg.nz*lane,d=Math.hypot(px-x,pz-z);if(d>=bd||d>400)continue;
+      const h=Math.atan2(sg.ux,sg.uz);if(free(px,pz,h)){bd=d;best=[px,pz,h];}}}}
+    if(best){CAR.x=best[0];CAR.z=best[1];CAR.h=best[2];}CAR.v=0;setUI();camera.position.set(CAR.x-Math.sin(CAR.h)*10,8,CAR.z-Math.cos(CAR.h)*10);streamTiles(true);};
   const t=TILES.get(k);if(t&&t.data)go();else fetch('data/t/'+k+'.json').then(r=>r.json()).then(js=>{TILES.set(k,{data:js});go();}).catch(go);
   $('#map').hidden=true;}
 
@@ -685,7 +713,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     if(brk){if(CAR.v>.5)CAR.v-=16*dt;else CAR.v=Math.max(-9,CAR.v-5*dt);}else if(gas)CAR.v+=acc*dt;else CAR.v-=Math.sign(CAR.v)*Math.min(Math.abs(CAR.v),(1.2+Math.abs(CAR.v)*.035)*dt);
     const sMax=.55/(1+Math.abs(CAR.v)*.06);CAR.steer+=(sx*sMax-CAR.steer)*Math.min(1,dt*7);
     const yaw=CAR.v/2.75*Math.tan(CAR.steer);const nh=CAR.h-yaw*dt,fx=Math.sin(nh),fz=Math.cos(nh),nx=CAR.x+fx*CAR.v*dt,nz=CAR.z+fz*CAR.v*dt;
-    const S=CAR.g.userData,hl=S.len/2-.2,hw=S.wid/2-.1;let hit=false;for(const [a,b] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[hl,0]]){const x=nx+fx*a+fz*b,z=nz+fz*a-fx*b;if(hitB(x,z,0)){hit=true;break;}}
+    const S=CAR.g.userData,hl=S.len/2-.2,hw=S.wid/2-.1;let hit=false;const ofx=Math.sin(CAR.h),ofz=Math.cos(CAR.h);for(const [a,b] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[hl,0]]){const x=nx+fx*a+fz*b,z=nz+fz*a-fx*b;if(hitB(x,z,0)&&!hitB(CAR.x+ofx*a+ofz*b,CAR.z+ofz*a-ofx*b,0)){hit=true;break;}}   /* a corner already inside a wall (bad spawn) may drive out */
     for(const t of TRAFFIC){if(Math.hypot(t.x-nx,t.z-nz)<(t.g.userData.len+S.len)/2*.62){hit=true;t.v=0;}}
     if(hit){if(Math.abs(CAR.v)>8)SHAKE=.5;CAR.v*=-.25;}else{CAR.x=nx;CAR.z=nz;CAR.h=nh;}
     CAR.g.position.set(CAR.x,0,CAR.z);CAR.g.rotation.y=CAR.h;const U=CAR.g.userData;U.wheels.forEach((w,i)=>{w.children[0].rotation.x+=CAR.v*dt/U.S.wr;if(i<2)w.rotation.y=-CAR.steer*1.1;});
@@ -724,7 +752,7 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   try{IDX=await getJSON('data/index.json',n=>{$('#progi').style.width=Math.min(40,n/40000)+'%';});BIG=await getJSON('data/big.json',n=>{$('#progi').style.width=(40+Math.min(40,n/60000))+'%';});}
   catch(e){$('#go').textContent='지도를 불러오지 못했어요';console.error(e);return;}
   buildBig();buildLandmarks();MAPIMG=new Image();MAPIMG.src='data/map.png';
-  const B=IDX.box;MAPV.x=(B[0]+B[2])/2;MAPV.z0=(B[1]+B[3])/2;
+  
   let start=null;try{start=JSON.parse(localStorage.getItem('ul.pos'));}catch(e){}
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞
   $('#progi').style.width='100%';$('#go').disabled=false;$('#go').textContent='출발';

@@ -28,7 +28,7 @@ jobs:
       - name: 울산만 자르기
         run: osmium extract -b 128.95,35.32,129.47,35.73 kr.osm.pbf -o ulsan.osm.pbf && ls -la ulsan.osm.pbf
       - name: 게임 타일 만들기
-        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out "$(ls bldg/*.shp | head -1)" && du -sh out && ls out | head
+        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out "$(ls bldg/*.shp | head -1)" && python3 ulsan/tools/render_map.py out 4096 && du -sh out && ls out | head
       - name: ulsan-data 브랜치에 올리기
         run: |
           cd out

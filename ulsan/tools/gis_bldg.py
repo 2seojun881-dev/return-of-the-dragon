@@ -38,6 +38,7 @@ def load(path, xy, min_area=12):
         if not outers: continue
         use = rec[fi['A9']] or ''
         h = rec[fi['A16']] or 0; f = rec[fi['A26']] or 0
+        if not f and (rec[fi['A27']] or 0) > 0 and not h: continue     # 지하상가·지하도처럼 땅 위에 없는 것
         hgt = None
         if 2 <= h <= 400: hgt = float(h)
         if f and f > 0:
