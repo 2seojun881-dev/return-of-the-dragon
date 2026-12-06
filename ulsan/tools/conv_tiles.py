@@ -1,6 +1,7 @@
 """울산 드라이브 · OpenStreetMap(.osm.pbf / .osm) -> 게임용 지도 타일.
 
-usage: python3 conv_tiles.py ulsan.osm.pbf OUT_DIR
+usage: python3 conv_tiles.py ulsan.osm.pbf OUT_DIR [AL_D010_31_*.shp]
+  세 번째 인자(국토교통부 GIS건물통합정보)를 주면 건물 외곽·높이·용도는 그 자료를 쓰고, 거기 없는 건물만 OSM 으로 채운다.
   OUT_DIR/index.json   타일 목록, 장소 목록(도감·순간이동), 동네 이름
   OUT_DIR/big.json     타일보다 큰 면(태화강, 큰 공원, 숲, 바다 쪽 물)
   OUT_DIR/t/X_Z.json   500m 타일: 건물, 도로, 면, 교차로, 간판
@@ -11,6 +12,7 @@ import json, math, os, sys
 import osmium
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+GIS = sys.argv[3] if len(sys.argv) > 3 else None
 LAT0, LON0 = 35.5394, 129.3114          # 울산광역시청
 KX, KZ = 111320 * math.cos(math.radians(LAT0)), 110540
 T = 500                                  # tile size (m)
@@ -147,6 +149,7 @@ class H(osmium.SimpleHandler):
             A = abs(area2(q)); bt = tg.get('building')
             h = num(tg.get('height')); lv = num(tg.get('building:levels'))
             trad = bt in ('temple', 'shrine', 'hanok') or tg.get('historic') in ('building', 'monument') and (lv or 1) <= 2
+            hexp = h is not None or bool(lv)
             if h is None and lv: h = lv * 3.2 + (1.5 if lv > 3 else 0)
             if h is None:
                 h = (6 if trad else 45 if bt == 'apartments' and A > 300 else 7 if bt in ('house', 'detached', 'residential', 'shed', 'garage') else
@@ -155,14 +158,59 @@ class H(osmium.SimpleHandler):
             kind = 2 if trad else {'apartments': 4, 'residential': 5, 'house': 5, 'detached': 5, 'commercial': 3, 'retail': 3, 'office': 3,
                                    'industrial': 6, 'warehouse': 6, 'factory': 6, 'school': 7, 'university': 7, 'hospital': 8, 'church': 1,
                                    'hotel': 3, 'public': 7, 'government': 7}.get(bt, 0)
-            cx = sum(p[0] for p in q) / len(q); cz = sum(p[1] for p in q) / len(q)
-            t = tile(tkey(cx, cz)); rec = [round(h, 1), kind, tname(t, name), fl(q)]
-            if holes: rec.append([fl(hp if area2(hp) < 0 else hp[::-1]) for hp in holes])   # holes wound opposite to the outline
-            t['b'].append(rec)
-            if name and A > 400: places.append([name, 'building', round(cx), round(cz)])
+            osmb.append([q, holes, h, kind, name, hexp])
             return
 
+osmb = []
+def emit(q, holes, h, kind, name, place_name=None):
+    q = simp(q, .3)
+    if len(q) < 3: return
+    if area2(q) < 0: q = q[::-1]
+    A = abs(area2(q))
+    cx = sum(p[0] for p in q) / len(q); cz = sum(p[1] for p in q) / len(q)
+    t = tile(tkey(cx, cz)); rec = [round(h, 1), kind, tname(t, name), fl(q)]
+    hs = [simp(hp, .3) for hp in holes]
+    hs = [hp for hp in hs if len(hp) >= 3 and abs(area2(hp)) > 20]
+    if hs: rec.append([fl(hp if area2(hp) < 0 else hp[::-1]) for hp in hs])   # holes wound opposite to the outline
+    t['b'].append(rec)
+    pn = place_name or name
+    if pn and A > 400: places.append([pn, 'building', round(cx), round(cz)])
+def inpoly(x, z, p):
+    c = False; j = len(p) - 1
+    for i in range(len(p)):
+        if (p[i][1] > z) != (p[j][1] > z) and x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]: c = not c
+        j = i
+    return c
+
 H().apply_file(SRC, locations=True, idx='flex_mem')
+
+if GIS:
+    import gis_bldg
+    gb = gis_bldg.load(GIS, xy)
+    G = 40; grid = {}
+    for j, g in enumerate(gb):
+        xs = [p[0] for p in g[0]]; zs = [p[1] for p in g[0]]
+        for gx in range(math.floor(min(xs) / G), math.floor(max(xs) / G) + 1):
+            for gz in range(math.floor(min(zs) / G), math.floor(max(zs) / G) + 1): grid.setdefault((gx, gz), []).append(j)
+    kept = 0
+    for q, holes, h, kind, name, hexp in osmb:
+        cx = sum(p[0] for p in q) / len(q); cz = sum(p[1] for p in q) / len(q)
+        hit = next((j for j in grid.get((math.floor(cx / G), math.floor(cz / G)), ()) if inpoly(cx, cz, gb[j][0])), None)
+        if hit is None: emit(q, holes, h, kind, name); kept += 1; continue
+        g = gb[hit]                              # OSM 이 가진 이름·한옥/사찰·명시 높이는 GIS 건물에 넘겨준다
+        if name and not g[4]: g[4] = g[5] = name
+        if kind == 2 or not g[3]: g[3] = kind
+        if g[2] is None and hexp: g[2] = h
+    nh = 0
+    for o, hs, h, kind, name, base in gb:
+        A = abs(area2(o))
+        if h is None:
+            nh += 1
+            h = 6 if kind == 2 else 6.5 if kind == 5 else 9 if kind == 6 else 4.5 if A < 60 else min(18, 6 + math.sqrt(A) * .25)
+        emit(o, hs, h, kind, name, base if kind not in (4, 5) or A > 400 else None)
+    print('GIS buildings', len(gb), 'estimated height', nh, 'OSM-only kept', kept, 'of', len(osmb))
+else:
+    for q, holes, h, kind, name, hexp in osmb: emit(q, holes, h, kind, name)
 
 for ref, (c, x, z, cls, mid) in nodeuse.items():   # junctions of real roads get crosswalks / stop lines
     if (c >= 3 or c >= 2 and mid) and cls <= 7: tile(tkey(x, z))['x'].append([round(x, 1), round(z, 1), cls])
@@ -175,6 +223,7 @@ big = [a for a in big if any(inbox(math.floor(a[1][i] / T), math.floor(a[1][i + 
 for (tx, tz), t in tiles.items():
     if not (t['b'] or t['r'] or t['a']) or not inbox(tx, tz): continue
     t.pop('_n')
+    if GIS: t['g'] = 1                       # 건물이 실측 자료라 게임에서 가짜 상가를 채우지 않는다
     s = json.dumps(t, ensure_ascii=False, separators=(',', ':'))
     open(os.path.join(OUT, 't', f'{tx}_{tz}.json'), 'w').write(s)
     index.append([tx, tz, len(t['b']), len(s)])
@@ -185,7 +234,7 @@ for p in places:
 xs = [i[0] for i in index]; zs = [i[1] for i in index]
 box = [min(xs) * T, min(zs) * T, (max(xs) + 1) * T, (max(zs) + 1) * T]
 json.dump({'o': [LAT0, LON0], 'T': T, 'box': box, 'tiles': index, 'places': pl, 'hoods': hoods,
-           'src': '© OpenStreetMap contributors (ODbL)'}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+           'src': '© OpenStreetMap contributors (ODbL)' + (' · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형)' if GIS else '')}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump(big, open(os.path.join(OUT, 'big.json'), 'w'), separators=(',', ':'))
 
 # overview map

@@ -1,5 +1,6 @@
 # 울산 드라이브 · 지도 데이터 만들기
 # OpenStreetMap 대한민국 파일(Geofabrik)에서 울산만 잘라 게임용 타일로 바꾸고 ulsan-data 브랜치에 올립니다.
+# 건물은 ulsan-bldg-src 브랜치의 국토교통부 GIS건물통합정보(브이월드, shp)를 씁니다.
 name: 울산 지도 데이터
 on:
   push:
@@ -17,20 +18,24 @@ jobs:
       - name: 도구 설치
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          pip install -q osmium pillow
+          pip install -q osmium pillow pyshp pyproj
+      - name: 건물통합정보 받기 (ulsan-bldg-src 브랜치의 브이월드 원본)
+        run: |
+          git fetch -q --depth=1 origin ulsan-bldg-src
+          mkdir bldg && git archive FETCH_HEAD | tar -x -C bldg && cd bldg && unzip -q *.zip && ls -la
       - name: 대한민국 OSM 받기
         run: curl -fsSL --retry 6 --retry-all-errors --retry-delay 15 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf && ls -la kr.osm.pbf
       - name: 울산만 자르기
         run: osmium extract -b 128.95,35.32,129.47,35.73 kr.osm.pbf -o ulsan.osm.pbf && ls -la ulsan.osm.pbf
       - name: 게임 타일 만들기
-        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out && du -sh out && ls out | head
+        run: python3 ulsan/tools/conv_tiles.py ulsan.osm.pbf out "$(ls bldg/*.shp | head -1)" && du -sh out && ls out | head
       - name: ulsan-data 브랜치에 올리기
         run: |
           cd out
           git init -q -b ulsan-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "울산 지도 타일 · 데이터 © OpenStreetMap 기여자 (ODbL) · $(date -u +%F)" > README.txt
+          echo "울산 지도 타일 · 데이터 © OpenStreetMap 기여자 (ODbL) · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형) · $(date -u +%F)" > README.txt
           git add -A && git commit -qm "Ulsan map tiles $(date -u +%F)"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push -f origin ulsan-data
