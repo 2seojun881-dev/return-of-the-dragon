@@ -56,6 +56,61 @@ def tname(t, n):
 big, places, hoods = [], [], []
 nodeuse = {}   # road node id -> [count, x, z, best class]
 
+bridges = []
+def emit_way(r, name, p, deck):
+    """split a polyline into runs that stay inside one tile; deck = (ax, az, bx, bz, chain length, offset of p[0], direction)"""
+    cum = [0.0]
+    for i in range(1, len(p)): cum.append(cum[-1] + math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
+    def put(k, run, i0):
+        t = tile(k); rec = r + [tname(t, name), fl(run)]
+        if deck:
+            ax, az, bx, bz, L, off, dr = deck
+            rec.append([round(ax, 1), round(az, 1), round(bx, 1), round(bz, 1), round(L, 1), round(off + dr * cum[i0], 1), dr])
+        t['r'].append(rec)
+    run = [p[0]]; k0 = tkey(*p[0]); i0 = 0
+    for qi in range(1, len(p)):
+        q = p[qi]
+        mk = tkey((run[-1][0] + q[0]) / 2, (run[-1][1] + q[1]) / 2)
+        if mk != k0 and len(run) > 1:
+            put(k0, run, i0); run = [run[-1]]; i0 = qi - 1
+        k0 = mk; run.append(q)
+    put(k0, run, i0)
+
+def emit_bridges():
+    """bridge ways that continue into each other (same layer, joined end to end) form one deck: one rise and one fall"""
+    ends = {}
+    for i, (r, name, p, a, b) in enumerate(bridges):
+        ends.setdefault((a, r[4]), []).append(i); ends.setdefault((b, r[4]), []).append(i)
+    used = set()
+    for i0 in range(len(bridges)):
+        if i0 in used: continue
+        # walk the chain both ways from i0 through nodes shared by exactly two decks
+        chain = [(i0, 1)]; used.add(i0)
+        for side in (1, -1):
+            cur, d = i0, side
+            while True:
+                r, name, p, a, b = bridges[cur]
+                node = b if d == 1 else a
+                nb = [j for j in ends.get((node, r[4]), []) if j != cur]
+                if len(nb) != 1 or nb[0] in used: break
+                j = nb[0]; used.add(j)
+                rj, nj, pj, aj, bj = bridges[j]
+                dj = 1 if aj == node else -1         # walk on through j in this direction
+                if side == 1: chain.append((j, dj))
+                else: chain.insert(0, (j, -dj))
+                cur, d = j, dj
+        # lay the chain out end to end and give every member its offset and direction
+        pts_chain = []; offs = []; s_acc = 0.0
+        for j, dj in chain:
+            pj = bridges[j][2] if dj == 1 else bridges[j][2][::-1]
+            Lj = sum(math.hypot(pj[k][0] - pj[k - 1][0], pj[k][1] - pj[k - 1][1]) for k in range(1, len(pj)))
+            offs.append((j, dj, s_acc, Lj)); s_acc += Lj
+            pts_chain += pj if not pts_chain else pj[1:]
+        A, B = pts_chain[0], pts_chain[-1]
+        for j, dj, sa, Lj in offs:
+            r, name, p, a, b = bridges[j]
+            emit_way(r, name, p, (A[0], A[1], B[0], B[1], s_acc, sa if dj == 1 else sa + Lj, dj))
+
 class H(osmium.SimpleHandler):
     def node(self, n):
         tg = n.tags; name = tg.get('name:ko') or tg.get('name')
@@ -97,23 +152,9 @@ class H(osmium.SimpleHandler):
                 u[0] += 1; u[3] = min(u[3], cls)
                 if 0 < i < last: u[4] = 1   # the road runs through this node
         p = simp(pts, .6)
-        cum = [0.0]
-        for i in range(1, len(p)): cum.append(cum[-1] + math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
-        deck = cls is not None and r[4] > 0
-        def put(k, run, i0):
-            t = tile(k); rec = r + [tname(t, name), fl(run)]
-            # bridges: whole-way ends (abutments), way length and where this piece starts, so the game can build one smooth deck across tiles
-            if deck: rec.append([round(p[0][0], 1), round(p[0][1], 1), round(p[-1][0], 1), round(p[-1][1], 1), round(cum[-1], 1), round(cum[i0], 1)])
-            t['r'].append(rec)
-        # split the polyline into runs that stay inside one tile
-        run = [p[0]]; k0 = tkey(*p[0]); i0 = 0
-        for qi in range(1, len(p)):
-            q = p[qi]
-            mk = tkey((run[-1][0] + q[0]) / 2, (run[-1][1] + q[1]) / 2)
-            if mk != k0 and len(run) > 1:
-                put(k0, run, i0); run = [run[-1]]; i0 = qi - 1
-            k0 = mk; run.append(q)
-        put(k0, run, i0)
+        if cls is not None and r[4] > 0:            # bridges are emitted after all ways are read, so connected decks can share one profile
+            bridges.append((r, name, p, refs[0], refs[-1])); return
+        emit_way(r, name, p, None)
 
     def area(self, a):
         tg = a.tags
@@ -194,6 +235,7 @@ def inpoly(x, z, p):
     return c
 
 H().apply_file(SRC, locations=True, idx='flex_mem')
+emit_bridges()
 
 if GIS:
     import gis_bldg

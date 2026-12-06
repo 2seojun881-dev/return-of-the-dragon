@@ -1,7 +1,8 @@
 """울산 드라이브 · 지형 높이 지도 (Copernicus DEM GLO-30) -> OUT_DIR/height.png
 
 usage: python3 dem.py OUT_DIR DEM1.tif [DEM2.tif ...]
-  height.png  30 m 격자. R*256+G = (해발 m + 50) * 10,  B = 큰 면 종류(1 물, 2 숲, 3 공원·풀, 4 논밭, 5 모래, 6 공장지대)
+  height.png  30 m 격자. R*256+G = (해발 m + 50) * 10 (물이면 바닥 높이), B 하위 3비트 = 큰 면 종류(1 물, 2 숲, 3 공원·풀, 4 논밭, 5 모래, 6 공장지대),
+              B 3-4비트 = 물(1 강·호수: 수면 = 바닥 + 2.5 m, 2 바다: 수면 = 0 m, 바닥 -5 m)
   index.json 에 'hm': {x0, z0, step, w, h} 를 덧붙인다.
 출처: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA.
 DSM 이라 건물·나무 높이가 섞여 있어서 약 60 m 폭으로 부드럽게 펴서 땅 모양만 남긴다.
@@ -26,11 +27,13 @@ for src in SRCS:
         a = ds.read(1).astype(np.float32); inv = ~ds.transform
         col, row = inv * (LON, LAT)
         col = col - .5; row = row - .5                      # pixel centres
-        ok = (col >= 0) & (row >= 0) & (col < a.shape[1] - 1) & (row < a.shape[0] - 1)
-        c0 = np.floor(col[ok]).astype(int); r0 = np.floor(row[ok]).astype(int); fc = col[ok] - c0; fr = row[ok] - r0
+        ok = (col >= -.5) & (row >= -.5) & (col <= a.shape[1] - .5) & (row <= a.shape[0] - .5)   # up to the tile edge, so no seam
+        cc = np.clip(col[ok], 0, a.shape[1] - 1.001); rr = np.clip(row[ok], 0, a.shape[0] - 1.001)
+        c0 = np.floor(cc).astype(int); r0 = np.floor(rr).astype(int); fc = cc - c0; fr = rr - r0
         v = (a[r0, c0] * (1 - fc) * (1 - fr) + a[r0, c0 + 1] * fc * (1 - fr) + a[r0 + 1, c0] * (1 - fc) * fr + a[r0 + 1, c0 + 1] * fc * fr)
         e = elev[ok]; e[np.isnan(e)] = v[np.isnan(e)]; elev[ok] = e
 elev = np.nan_to_num(elev, nan=0.0); elev = np.maximum(elev, 0)
+sea = elev <= 0.05                                   # Copernicus sets the open sea to exactly 0
 # smooth (separable gaussian, sigma 2 cells) so building/tree tops in the DSM melt into the ground shape
 k = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); k /= k.sum()
 pad = np.pad(elev, 4, mode='edge')
@@ -45,6 +48,30 @@ for kind in ('farm', 'ind', 'park', 'pitch', 'wood', 'sand', 'water'):
         if k2 != kind or len(f) < 6: continue
         d.polygon([((f[i] - x0) / STEP, (f[i + 1] - z0) / STEP) for i in range(0, len(f) - 1, 2)], fill=CLS[kind])
 cv = np.array(cover)
+# water: open sea + river / lake / harbour polygons and wide river lines from the tiles
+wm = Image.new('L', (W, H), 0); dw = ImageDraw.Draw(wm)
+G = lambda f: [((f[i] - x0) / STEP, (f[i + 1] - z0) / STEP) for i in range(0, len(f) - 1, 2)]
+for k2, f in big:
+    if k2 == 'water' and len(f) >= 6: dw.polygon(G(f), fill=1)
+for tx, tz, *_ in idx['tiles']:
+    try: t = json.load(open(os.path.join(OUT, 't', f'{tx}_{tz}.json')))
+    except Exception: continue
+    for k2, ni, f in t['a']:
+        if k2 == 'water' and len(f) >= 6: dw.polygon(G(f), fill=1)
+    for r in t['r']:
+        if r[1] == 99 and r[0] >= 12: dw.line(G(r[6]), fill=1, width=max(1, round(r[0] / STEP)))
+inland = (np.array(wm) > 0) & ~sea
+land = ~(inland | sea)
+# inland water level = nearby bank height (normalised blur over land cells) minus 1 m; bed 2.5 m below that
+kk = np.exp(-0.5 * (np.arange(-6, 7) / 3.0) ** 2); kk /= kk.sum()
+def blur(a):
+    pd = np.pad(a, 6, mode='edge'); t1 = sum(kk[i] * pd[:, i:i + W] for i in range(13)); return sum(kk[i] * t1[i:i + H, :] for i in range(13))
+num = blur(np.where(land, elev, 0)); den = blur(land.astype(np.float32))
+bank = np.where(den > .02, num / np.maximum(den, 1e-6), elev)
+wl = np.maximum(bank - 1.0, 0.2)
+elev = np.where(inland, wl - 2.5, elev); elev = np.where(sea, -5.0, elev)
+wt = np.where(sea, 2, np.where(inland, 1, 0)).astype(np.uint8)       # B channel: bits 0-2 land cover, bits 3-4 water (1 inland, 2 sea)
+cv = (cv & 7) | (wt << 3)
 v = np.clip(np.round((elev + 50) * 10), 0, 65535).astype(np.uint16)
 img = np.stack([(v >> 8).astype(np.uint8), (v & 255).astype(np.uint8), cv.astype(np.uint8)], axis=-1)
 Image.fromarray(img, 'RGB').save(os.path.join(OUT, 'height.png'), optimize=True)
