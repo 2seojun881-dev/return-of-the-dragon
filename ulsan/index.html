@@ -111,7 +111,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2000,32,16),new THREE.ShaderMa
   void main(){float y=max(vP.y,0.);vec3 top=vec3(.2,.42,.74),hor=vec3(.66,.78,.9);vec3 c=mix(hor,top,pow(y,.55));
    vec2 uv=vP.xz/(vP.y+.12)*1.4+vec2(t*.004,0.);float cl=smoothstep(.5,.78,fbm(uv))*smoothstep(.02,.18,y);
    c=mix(c,vec3(1.),cl*.92);c=mix(c,hor,smoothstep(.12,0.,y));gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`}));
-sky.renderOrder=-1;scene.add(sky);
+sky.renderOrder=-1;const farScene=new THREE.Scene(),farCam=new THREE.PerspectiveCamera(60,1,20,40000);farScene.add(sky);
 {const es=new THREE.Scene();const s2=new THREE.Mesh(new THREE.SphereGeometry(100,32,16),sky.material);es.add(s2);const gnd=new THREE.Mesh(new THREE.CircleGeometry(100,24),new THREE.MeshBasicMaterial({color:0x6d6a64}));gnd.rotation.x=-Math.PI/2;gnd.position.y=-2;es.add(gnd);
  const ct=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType});const cc=new THREE.CubeCamera(.1,500,ct);es.add(cc);cc.update(renderer,es);
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromCubemap(ct.texture).texture;pm.dispose();ct.dispose();}
@@ -555,7 +555,7 @@ function buildBig(){const A=new GB(),Wt=new GB();const AC={park:rgb(0x7fae62),wo
   for(const [k,f] of BIG){const p=pts(f);if(p.length<3)continue;if(k==='water')fillPoly(Wt,p,.02,.05);else fillPoly(A,p,.025,.05,AC[k]||rgb(0x9aa08a));}
   for(const m of [A.mesh(MAT.area,1),Wt.mesh(MAT.water,1)])if(m){m.updateMatrix();scene.add(m);}}
 // endless paver ground that follows the camera
-const GROUND={N:120,S:2400,cx:1e9,cz:1e9};const ground=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);
+const GROUND={N:150,S:2700,cx:1e9,cz:1e9};const ground=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);
   const n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute('pave',new THREE.Float32BufferAttribute(new Float32Array(n).fill(1),1));
   const m=new THREE.Mesh(g,MAT.ground);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m;})();
 /* sea, rivers and lakes: one surface on the same grid as the ground, at sea level / the river's water level; on land its
@@ -565,7 +565,8 @@ const WATER_N=(()=>{const c=cvs(256,256,(g,w,h)=>{const im=g.createImageData(w,h
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,dx=H[y*w+(x+1)%w]-H[y*w+(x-1+w)%w],dy=H[((y+1)%h)*w+x]-H[((y-1+h)%h)*w+x],L=Math.hypot(dx,dy,1.2);
       im.data[i*4]=(-dx/L*.5+.5)*255;im.data[i*4+1]=(-dy/L*.5+.5)*255;im.data[i*4+2]=(1.2/L*.5+.5)*255;im.data[i*4+3]=255;}g.putImageData(im,0,0);});
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
-MAT.sea=new THREE.MeshStandardMaterial({color:0x1d4e66,roughness:.08,metalness:.15,normalMap:WATER_N,normalScale:new THREE.Vector2(.55,.55),transparent:true,opacity:.9,envMapIntensity:1.3});
+MAT.sea=new THREE.MeshStandardMaterial({fog:false,color:0x1d4e66,roughness:.08,metalness:.15,normalMap:WATER_N,normalScale:new THREE.Vector2(.55,.55),transparent:true,opacity:.9,envMapIntensity:1.3});
+MAT.sea.onBeforeCompile=sh=>hazeShader(sh);
 const water=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,MAT.sea);m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=1;m.visible=false;scene.add(m);return m;})();
 MAT.tunW=new THREE.MeshStandardMaterial({color:0xc9c6bd,roughness:.85});MAT.tunC=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:.9});MAT.tunL=new THREE.MeshBasicMaterial({color:0xffe9b0});
 const HOLE={S:2400,cv:document.createElement('canvas'),cx:0,cz:0};HOLE.cv.width=HOLE.cv.height=1024;HOLE.tex=new THREE.CanvasTexture(HOLE.cv);HOLE.tex.flipY=false;HOLE.tex.magFilter=THREE.LinearFilter;
@@ -573,16 +574,32 @@ let HOLES_DIRTY=true;
 function drawHoles(){HOLES_DIRTY=false;const g=HOLE.cv.getContext('2d'),k=1024/HOLE.S;g.clearRect(0,0,1024,1024);g.strokeStyle='#fff';g.lineCap='butt';HOLE.cx=GROUND.cx;HOLE.cz=GROUND.cz;
   for(const t of TILES.values()){if(!t.built||!t.built.holes)continue;for(const [ax,az,bx,bz,w] of t.built.holes){g.lineWidth=w*k;g.beginPath();g.moveTo((ax-HOLE.cx)*k+512,(az-HOLE.cz)*k+512);g.lineTo((bx-HOLE.cx)*k+512,(bz-HOLE.cz)*k+512);g.stroke();}}
   HOLE.tex.needsUpdate=true;if(HOLE.u)HOLE.u.value.set(HOLE.cx,HOLE.cz);}
-MAT.ground.vertexColors=true;MAT.ground.polygonOffset=true;MAT.ground.polygonOffsetFactor=2;MAT.ground.polygonOffsetUnits=4;MAT.ground.onBeforeCompile=sh=>{sh.uniforms.holeMap={value:HOLE.tex};sh.uniforms.holeO={value:new THREE.Vector2(HOLE.cx,HOLE.cz)};HOLE.u=sh.uniforms.holeO;sh.uniforms.holeS={value:HOLE.S};
+MAT.ground.vertexColors=true;MAT.ground.fog=false;MAT.ground.polygonOffset=true;MAT.ground.polygonOffsetFactor=2;MAT.ground.polygonOffsetUnits=4;MAT.ground.onBeforeCompile=sh=>{sh.uniforms.holeMap={value:HOLE.tex};sh.uniforms.holeO={value:new THREE.Vector2(HOLE.cx,HOLE.cz)};HOLE.u=sh.uniforms.holeO;sh.uniforms.holeS={value:HOLE.S};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float pave;\nvarying float vPave;\nvarying vec3 vWP;').replace('#include <uv_vertex>','#include <uv_vertex>\nvPave=pave;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D holeMap;uniform vec2 holeO;uniform float holeS;varying vec3 vWP;\nvoid main() {\nvec2 huv=(vWP.xz-holeO)/holeS+.5;if(huv.x>0.&&huv.x<1.&&huv.y>0.&&huv.y<1.&&texture2D(holeMap,huv).r>.5)discard;');
+  hazeShader(sh);sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D holeMap;uniform vec2 holeO;uniform float holeS;\nvoid main() {\nvec2 huv=(vWP.xz-holeO)/holeS+.5;if(huv.x>0.&&huv.x<1.&&huv.y>0.&&huv.y<1.&&texture2D(holeMap,huv).r>.5)discard;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPave;').replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 texelColor=mapTexelToLinear(texture2D(map,vUv));diffuseColor*=mix(vec4(1.0),texelColor,vPave);\n#endif');};
+const HAZE=new THREE.Color(0xc9dbea);
+/* long-range haze for the ground, water and the far terrain: replaces the short scene fog so mountains stay visible */
+function hazeShader(sh,hole){sh.uniforms.hazeC={value:HAZE};if(!/varying vec3 vWP;/.test(sh.vertexShader))sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  if(!/varying vec3 vWP;/.test(sh.fragmentShader))sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 hazeC;').replace('#include <dithering_fragment>','#include <dithering_fragment>\nfloat hz=smoothstep(900.,26000.,distance(vWP,cameraPosition));gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeC,hz*.9);');}
+const FAR={m:null,u:null};
+function buildFar(){if(!THM)return;const B=IDX.box,st=300,nx=Math.ceil((B[2]-B[0])/st),nz=Math.ceil((B[3]-B[1])/st),g=new THREE.PlaneGeometry(nx*st,nz*st,nx,nz);g.rotateX(-Math.PI/2);
+  const P=g.attributes.position,col=new Float32Array(P.count*3),x0=(B[0]+B[2])/2,z0=(B[1]+B[3])/2;
+  for(let i=0;i<P.count;i++){const x=P.getX(i)+x0,z=P.getZ(i)+z0,wl=waterAt(x,z);let h=terrB(x,z),c=[.62,.6,.55];
+    if(TLC){const gi=Math.round((x-THI.x0)/THI.step),gj=Math.round((z-THI.z0)/THI.step);if(gi>=0&&gj>=0&&gi<THI.w&&gj<THI.h){const k=gj*THI.w+gi,lc=TLC[k];if(lc&&LCOL[lc])c=LCOL[lc];else if(h>45)c=[.32,.45,.27];}}
+    if(wl!=null){h=wl;c=[.16,.36,.48];}P.setY(i,h-1.2);col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,fog:false});mat.onBeforeCompile=sh=>{hazeShader(sh);sh.uniforms.camXZ={value:new THREE.Vector2()};FAR.u=sh.uniforms.camXZ;
+    sh.fragmentShader=sh.fragmentShader.replace('uniform vec3 hazeC;','uniform vec3 hazeC;uniform vec2 camXZ;').replace('void main() {','void main() {\nif(distance(vWP.xz,camXZ)<1050.)discard;');};   /* the detailed ground covers the middle */
+  const m=new THREE.Mesh(g,mat);m.position.set(x0,0,z0);m.frustumCulled=false;farScene.add(m);
+  farScene.add(new THREE.HemisphereLight(0xdfe9f5,0x6b6455,.75));const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(-.5,1,.4);farScene.add(dl);FAR.m=m;}
 const LCOL=[null,[.36,.55,.68],[.3,.46,.26],[.45,.6,.34],[.62,.65,.45],[.84,.79,.62],[.76,.74,.71],[.5,.46,.36]];
 function groundUpdate(F,force){const st=60,cx=Math.round(F.x/st)*st,cz=Math.round(F.z/st)*st;if(!force&&cx===GROUND.cx&&cz===GROUND.cz)return;GROUND.cx=cx;GROUND.cz=cz;
   const g=ground.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,K=g.attributes.pave,N=GROUND.N+1,h=GROUND.S/2,sp=GROUND.S/GROUND.N,WP=water.geometry.attributes.position,WU=water.geometry.attributes.uv;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=cx-h+i*sp,z=cz-h+j*sp;P.setXYZ(k,x-cx,terrB(x,z)-.04,z-cz);U.setXY(k,x/4,-z/4);
     let lc=0;if(TLC){const gi=Math.round((x-THI.x0)/THI.step),gj=Math.round((z-THI.z0)/THI.step);if(gi>=0&&gj>=0&&gi<THI.w&&gj<THI.h){lc=TLC[gj*THI.w+gi];if(TWT[gj*THI.w+gi])lc=7;}}
-    const wl=waterAt(x,z);WP.setXYZ(k,x-cx,wl!=null?wl:terrB(x,z)-3,z-cz);WU.setXY(k,x/14,-z/14);
+    const wl=waterAt(x,z);WP.setXYZ(k,x-cx,wl!=null?wl:terrB(x,z)-60,z-cz);WU.setXY(k,x/14,-z/14);
     const c=LCOL[lc];if(c){C.setXYZ(k,c[0],c[1],c[2]);K.setX(k,0);}else{C.setXYZ(k,1,1,1);K.setX(k,1);}}
   P.needsUpdate=U.needsUpdate=C.needsUpdate=K.needsUpdate=true;g.computeVertexNormals();ground.position.set(cx,0,cz);
   HOLES_DIRTY=true;WP.needsUpdate=WU.needsUpdate=true;water.geometry.computeBoundingSphere();water.position.set(cx,0,cz);water.visible=!!TWT;}
@@ -939,10 +956,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     U.body.rotation.z+=((-yaw*CAR.v*.004)-U.body.rotation.z)*Math.min(1,dt*6);U.body.rotation.x+=((gas?-.012:brk&&CAR.v>1?.02:0)-U.body.rotation.x)*Math.min(1,dt*5);
     $('#kmh').textContent=Math.round(Math.abs(CAR.v)*3.6);
     if(AU&&AU.o){const r=Math.abs(CAR.v)/maxS,gear=r*4%1;AU.o.frequency.value=48+gear*70+r*40;AU.o2.frequency.value=(48+gear*70+r*40)/2;AU.gn.gain.value=.035+(gas?.03:0);}
-  }else{const m=Math.min(1,Math.hypot(sx,sy));if(m>.1){const cy=Math.atan2(camera.position.x-WALK.x,camera.position.z-WALK.z);const c=Math.cos(cy),s=Math.sin(cy),wx=sx*c+sy*s,wz=-sx*s+sy*c,L=Math.hypot(wx,wz)||1,sp=(WALK.fly?(m>.85?45:22):(m>.85?7:3.6))*m*dt;
+  }else{const m=Math.min(1,Math.hypot(sx,sy));if(m>.1){const cy=Math.atan2(camera.position.x-WALK.x,camera.position.z-WALK.z);const c=Math.cos(cy),s=Math.sin(cy),wx=sx*c+sy*s,wz=-sx*s+sy*c,L=Math.hypot(wx,wz)||1,sp=(WALK.fly?(m>.85?150+Math.max(0,(WALK.fdh||0))*.4:55):(m>.85?7:3.6))*m*dt;
       const nx=WALK.x+wx/L*sp,nz=WALK.z+wz/L*sp;if(WALK.fly||!hitB(nx,nz,0)){WALK.x=nx;WALK.z=nz;}WALK.face=Math.atan2(wx,wz);WALK.ph+=sp*2.4;}
-    if(WALK.fly){const fx=Math.sin(WALK.face),fz=Math.cos(WALK.face),g=Math.max(terr(WALK.x,WALK.z),terr(WALK.x+fx*60,WALK.z+fz*60),roofNear(WALK.x,WALK.z,18),roofNear(WALK.x+fx*35,WALK.z+fz*35,22)),kU=IN.keys.e||IN.keys.pageup?1:IN.keys.q||IN.keys.pagedown?-1:0;WALK.fdh=Math.max(-14,Math.min(260,(WALK.fdh||0)+((WALK.ud||0)+kU)*28*dt));const tgt=g+(m>.85?32:20)+WALK.fdh;
-      WALK.fy+=(tgt-WALK.fy)*Math.min(1,dt*(tgt>WALK.fy?2.2:.9));WALK.yy=WALK.fy;}   /* climbs early for the next tall block, sinks slowly */
+    if(WALK.fly){const fx=Math.sin(WALK.face),fz=Math.cos(WALK.face),g=Math.max(terr(WALK.x,WALK.z),terr(WALK.x+fx*60,WALK.z+fz*60),terr(WALK.x+fx*160,WALK.z+fz*160),terr(WALK.x+fx*320,WALK.z+fz*320)*.9,roofNear(WALK.x,WALK.z,18),roofNear(WALK.x+fx*35,WALK.z+fz*35,22)),kU=IN.keys.e||IN.keys.pageup?1:IN.keys.q||IN.keys.pagedown?-1:0;WALK.fdh=Math.max(-14,Math.min(900,(WALK.fdh||0)+((WALK.ud||0)+kU)*(40+Math.abs(WALK.fdh||0)*.8)*dt));const tgt=g+(m>.85?32:20)+WALK.fdh;
+      WALK.fy+=(tgt-WALK.fy)*Math.min(1,dt*(tgt>WALK.fy?3.2:1.1));WALK.yy=WALK.fy;}   /* climbs early for the next tall block, sinks slowly */
     else if(WALK.landing){const gy=Math.max(surfY(WALK.x,WALK.z,null),roofNear(WALK.x,WALK.z,.5)>-1e8&&hitB(WALK.x,WALK.z,0)?roofNear(WALK.x,WALK.z,.5):-1e9);WALK.fy-=Math.max(4,(WALK.fy-gy)*1.6)*dt;if(WALK.fy<=gy+.02){WALK.landing=false;WALK.yy=gy;
       if(hitB(WALK.x,WALK.z,0)){let bx=WALK.x,bz=WALK.z;for(let r=2;r<80&&hitB(bx,bz,.3);r+=2)for(let a=0;a<6.28;a+=.5){if(!hitB(WALK.x+Math.cos(a)*r,WALK.z+Math.sin(a)*r,.3)){bx=WALK.x+Math.cos(a)*r;bz=WALK.z+Math.sin(a)*r;break;}}WALK.x=bx;WALK.z=bz;WALK.yy=surfY(bx,bz,null);}}   /* landed on a roof: step down to the street beside it */
       else WALK.yy=WALK.fy;}
@@ -968,18 +985,20 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   updTraffic(dt);pedUpdate(dt);updSignals();
   slow-=dt;if(slow<=0){slow=.35;streamTiles(false);const h=hoodAt(F.x,F.z);if(h!==curHood){curHood=h;$('#hood').textContent=h;const b=$('#banner');b.textContent=h;b.classList.add('on');clearTimeout(hoodT);hoodT=setTimeout(()=>b.classList.remove('on'),2200);}
     $('#road').textContent=roadAt(F.x,F.z);save();}
-  drawMini();renderer.render(scene,camera);requestAnimationFrame(frame);}
+  drawMini();farCam.position.copy(camera.position);farCam.quaternion.copy(camera.quaternion);if(farCam.aspect!==camera.aspect||farCam.fov!==camera.fov){farCam.aspect=camera.aspect;farCam.fov=camera.fov;farCam.updateProjectionMatrix();}
+  if(FAR.m)FAR.m.material.uniforms&&0;FAR.u&&FAR.u.value.set(camera.position.x,camera.position.z);
+  renderer.autoClear=false;renderer.clear();renderer.render(farScene,farCam);renderer.clearDepth();renderer.render(scene,camera);requestAnimationFrame(frame);}
 let SHAKE=0,CAMIN=0;
 function save(){try{localStorage.setItem('ul.pos',JSON.stringify([WALK.x,WALK.z,WALK.face]));}catch(e){}}
 
 /* ================= boot ================= */
-window.__ulSig=SIGSETS;window.__ul={terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
+window.__ulSig=SIGSETS;window.__ul={water:()=>water,walk:WALK,camY:()=>camera.position.y,terr:(x,z)=>terr(x,z),hit:(x,z)=>!!hitB(x,z,0),teleport:(x,z)=>teleport(x,z),car:CAR,peds:PED,traffic:TRAFFIC,cam:v=>{CAMV=v;},show:(ty,col)=>{const c=makeCar(ty,col||0xb8bcc2,'12가3456');scene.add(c);return c;}};
 async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(!onp||!r.body)return r.json();const rd=r.body.getReader(),ch=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;onp(n);}const a=new Uint8Array(n);let o=0;for(const c of ch){a.set(c,o);o+=c.length;}return JSON.parse(new TextDecoder().decode(a));}
 (async()=>{applyGfx();setUI();
   try{IDX=await getJSON('data/index.json?t='+Date.now(),n=>{$('#progi').style.width=Math.min(40,n/40000)+'%';});BIG=await getJSON('data/big.json',n=>{$('#progi').style.width=(40+Math.min(40,n/60000))+'%';});}
   catch(e){$('#go').textContent='지도를 불러오지 못했어요';console.error(e);return;}
   const VQ='?v='+(IDX.v||'1');if(IDX.hm){THI=IDX.hm;try{await loadHeights('data/height.png'+VQ);}catch(e){console.warn('no terrain',e);THM=null;}}
-  if(!THM)buildBig();buildLandmarks();buildWheel();buildTower();MAPIMG=new Image();MAPIMG.src='data/map.png'+VQ;groundUpdate({x:0,z:0},true);
+  if(!THM)buildBig();buildLandmarks();buildWheel();buildTower();buildFar();MAPIMG=new Image();MAPIMG.src='data/map.png'+VQ;groundUpdate({x:0,z:0},true);
   
   let start=null;try{start=JSON.parse(localStorage.getItem('ul.pos'));}catch(e){}
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞

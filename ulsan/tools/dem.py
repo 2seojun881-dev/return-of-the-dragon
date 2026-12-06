@@ -35,10 +35,12 @@ for src in SRCS:
 elev = np.nan_to_num(elev, nan=0.0); elev = np.maximum(elev, 0)
 sea = elev <= 0.05                                   # Copernicus sets the open sea to exactly 0
 # smooth (separable gaussian, sigma 2 cells) so building/tree tops in the DSM melt into the ground shape
-k = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); k /= k.sum()
-pad = np.pad(elev, 4, mode='edge')
-tmp = sum(k[i] * pad[:, i:i + W] for i in range(9))
-elev = sum(k[i] * tmp[i:i + H, :] for i in range(9)).astype(np.float32)
+def gsm(a, sg):
+    k = np.exp(-0.5 * (np.arange(-4, 5) / sg) ** 2); k /= k.sum(); pd = np.pad(a, 4, mode='edge')
+    t = sum(k[i] * pd[:, i:i + W] for i in range(9)); return sum(k[i] * t[i:i + H, :] for i in range(9)).astype(np.float32)
+s2 = gsm(elev, 2.0); s1 = gsm(elev, 0.9)
+wm_ = np.clip((s2 - 45) / 60, 0, 1)                 # town (low): strong smoothing to drop buildings; hills and mountains: keep their shape and peaks
+elev = s2 * (1 - wm_) + s1 * wm_
 # land cover from the big areas (forests, river, parks...) for the ground colour far from the streets
 CLS = {'water': 1, 'wood': 2, 'park': 3, 'pitch': 3, 'farm': 4, 'sand': 5, 'ind': 6}
 cover = Image.new('L', (W, H), 0); d = ImageDraw.Draw(cover)
