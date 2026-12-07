@@ -917,7 +917,7 @@ $('#bGfx').onclick=()=>{GQ.q=GQ.q==='high'?'mid':GQ.q==='mid'?'low':'high';try{l
 $('#act').onclick=()=>toggleMode();
 /* flying on foot: the hero rises over the city; height follows the ground and the roofs ahead by itself */
 for(const [id,v] of [['#bUp',1],['#bDn',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);WALK.ud=v;b.classList.add('on');});const u=()=>{WALK.ud=0;b.classList.remove('on');};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);}
-$('#bFly').onclick=()=>{if(MODE==='car')return;if(!WALK.fly){WALK.fly=true;WALK.fdh=0;WALK.fy=WALK.yy??terr(WALK.x,WALK.z);}else{WALK.fly=false;WALK.landing=true;}setUI();};
+$('#bFly').onclick=()=>{if(MODE==='car')return;if(!WALK.fly){WALK.fly=true;WALK.fdh=0;WALK.vy=0;WALK.fy=WALK.yy??terr(WALK.x,WALK.z);}else{WALK.fly=false;WALK.landing=true;}setUI();};
 function roofNear(x,z,r){let m=-1e9;for(let gx=Math.floor((x-r)/CC);gx<=Math.floor((x+r)/CC);gx++)for(let gz=Math.floor((z-r)/CC);gz<=Math.floor((z+r)/CC);gz++){const L=COLL.get(gx+','+gz);if(L)for(const b of L)if(b.x1>x-r&&b.x0<x+r&&b.z1>z-r&&b.z0<z+r)m=Math.max(m,b.ht);}return m;}
 function toggleMode(){return;if(MODE!=='car'&&(WALK.fly||WALK.landing))return;
   if(MODE==='car'){if(Math.abs(CAR.v)>3)return;MODE='walk';const sx=Math.cos(CAR.h),sz=-Math.sin(CAR.h);WALK.x=CAR.x+sx*-1.6;WALK.z=CAR.z+sz*-1.6;if(hitB(WALK.x,WALK.z,.3)){WALK.x=CAR.x-sx*-1.6;WALK.z=CAR.z-sz*-1.6;}WALK.face=CAR.h;WALK.yy=CAR.yy;WALK.g.visible=true;CAR.v=0;}
@@ -1067,8 +1067,12 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
       const turn=Math.abs(sx)>.15?sx:0;WALK.face-=turn*(WALK.fly?1.1:1.6)*dt;const fwd=-sy,mv=Math.abs(fwd)>.15?fwd:0,wx=Math.sin(WALK.face)*Math.sign(mv||0),wz=Math.cos(WALK.face)*Math.sign(mv||0),L=1,
         sp=(WALK.fly?(Math.abs(mv)>.85?150+Math.max(0,(WALK.fdh||0))*.4:55):(Math.abs(mv)>.85?7:3.6))*Math.abs(mv)*dt*(mv<0?.6:1);
       const nx=WALK.x+wx*sp,nz=WALK.z+wz*sp;if(mv&&(WALK.fly||!hitB(nx,nz,0))){WALK.x=nx;WALK.z=nz;}WALK.ph+=sp*2.4;}
-    if(WALK.fly){const fx=Math.sin(WALK.face),fz=Math.cos(WALK.face),g=Math.max(terr(WALK.x,WALK.z),terr(WALK.x+fx*60,WALK.z+fz*60),terr(WALK.x+fx*160,WALK.z+fz*160),terr(WALK.x+fx*320,WALK.z+fz*320)*.9,roofNear(WALK.x,WALK.z,18),roofNear(WALK.x+fx*35,WALK.z+fz*35,22)),kU=IN.keys.e||IN.keys.pageup?1:IN.keys.q||IN.keys.pagedown?-1:0;WALK.fdh=Math.max(-14,Math.min(900,(WALK.fdh||0)+((WALK.ud||0)+kU)*(40+Math.abs(WALK.fdh||0)*.8)*dt));const tgt=g+(m>.85?32:20)+WALK.fdh;
-      WALK.fy+=(tgt-WALK.fy)*Math.min(1,dt*(tgt>WALK.fy?3.2:1.1));WALK.yy=WALK.fy;}   /* climbs early for the next tall block, sinks slowly */
+    if(WALK.fly){const fx=Math.sin(WALK.face),fz=Math.cos(WALK.face),g=Math.max(terr(WALK.x,WALK.z),terr(WALK.x+fx*60,WALK.z+fz*60),terr(WALK.x+fx*160,WALK.z+fz*160),terr(WALK.x+fx*320,WALK.z+fz*320)*.9,roofNear(WALK.x,WALK.z,18),roofNear(WALK.x+fx*35,WALK.z+fz*35,22)),kU=IN.keys.e||IN.keys.pageup?1:IN.keys.q||IN.keys.pagedown?-1:0;const f0=WALK.fdh||0;WALK.fdh=Math.max(-14,Math.min(900,f0+((WALK.ud||0)+kU)*(40+Math.abs(f0)*.8)*dt));WALK.fy+=WALK.fdh-f0;   /* ▲▼ move you straight away */
+      /* hold a steady cruising height: climb (smoothly) only when the ground or a roof ahead would come too close, and drift down only
+         when well clear of everything, so flying over streets and blocks no longer bobs up and down */
+      const need=g+24+WALK.fdh,over=WALK.fy-need,want=over<0?Math.min(45,-over*1.6):over>14?-Math.min(5,(over-14)*.4):0;
+      WALK.vy=(WALK.vy||0)+(want-(WALK.vy||0))*Math.min(1,dt*2.5);WALK.fy+=WALK.vy*dt;
+      const floor=Math.max(terr(WALK.x,WALK.z),roofNear(WALK.x,WALK.z,4))+3;if(WALK.fy<floor){WALK.fy=floor;WALK.vy=Math.max(0,WALK.vy);}WALK.yy=WALK.fy;}
     else if(WALK.landing){const gy=Math.max(surfY(WALK.x,WALK.z,null),roofNear(WALK.x,WALK.z,.5)>-1e8&&hitB(WALK.x,WALK.z,0)?roofNear(WALK.x,WALK.z,.5):-1e9);WALK.fy-=Math.max(4,(WALK.fy-gy)*1.6)*dt;if(WALK.fy<=gy+.02){WALK.landing=false;WALK.yy=gy;
       if(hitB(WALK.x,WALK.z,0)){let bx=WALK.x,bz=WALK.z;for(let r=2;r<80&&hitB(bx,bz,.3);r+=2)for(let a=0;a<6.28;a+=.5){if(!hitB(WALK.x+Math.cos(a)*r,WALK.z+Math.sin(a)*r,.3)){bx=WALK.x+Math.cos(a)*r;bz=WALK.z+Math.sin(a)*r;break;}}WALK.x=bx;WALK.z=bz;WALK.yy=surfY(bx,bz,null);}}   /* landed on a roof: step down to the street beside it */
       else WALK.yy=WALK.fy;}
