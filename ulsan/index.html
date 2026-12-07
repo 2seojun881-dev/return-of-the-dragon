@@ -523,7 +523,7 @@ function buildTile(key,d){
   const pois=d.s.map(([ni,k,x,z])=>({t:N[ni],k,x,z}));
   let BS=null;const BGS=[...FB,SL,CN,SH,RF,RG,SN,TR,TL];
   const bFlush=()=>{if(!BS)return;BGS.forEach((G,gi)=>{const P=G.p;for(let i=BS.len[gi]+1;i<P.length;i+=3)P[i]=P[i]<=.011?BS.base-1.5:P[i]+BS.base;});BS=null;};
-  for(let bi=0;bi<d.b.length;bi++){const [h,kind,ni,f,hf]=d.b[bi];if(ni>=0&&N[ni]==='공업탑')continue;let p=pts(f);if(p.length<3)continue;   /* drawn as a monument below */if(area2(p)<0)p.reverse();
+  for(let bi=0;bi<d.b.length;bi++){const [h,kind,ni,f,hf]=d.b[bi];if(ni>=0&&N[ni]==='공업탑')continue;let p=pts(f);if(p.length<3)continue;{let cx=0,cz=0;for(const q of p){cx+=q[0];cz+=q[1];}cx/=p.length;cz/=p.length;if(SIGHT_CLEAR.some(([x,z,r])=>Math.hypot(cx-x,cz-z)<r))continue;}   /* drawn as a monument below */if(area2(p)<0)p.reverse();
     bFlush();const HB=THM?Math.min(...p.map(q=>terr(q[0],q[1]))):0;BS={len:BGS.map(G=>G.p.length),base:HB};
     const H=(hf||[]).map(pts).filter(q=>q.length>=3).map(q=>area2(q)>0?q.reverse():q),rings=[p,...H];   /* courtyard rings wind the other way so their walls face the courtyard */
     SEED=(key.length*7919+bi*104729)%2147483646+1;const A2=Math.abs(area2(p));
@@ -587,7 +587,18 @@ function buildTile(key,d){
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),e4=new THREE.Euler(),one=new V3(1,1,1);
   if(lights.length)for(const geo of LIGHTS_GEO){const im=new THREE.InstancedMesh(geo,POLE_M,lights.length);lights.forEach(([x,z,a],i)=>{q4.setFromEuler(e4.set(0,a,0));m4.compose(new V3(x,terr(x,z),z),q4,one);im.setMatrixAt(i,m4);});im.castShadow=true;g.add(im);}
   {const onRoad=(x,z)=>{for(const rr of runs)for(const sg of rr.segs){const t=Math.max(0,Math.min(sg.L,(x-sg.a[0])*sg.ux+(z-sg.a[1])*sg.uz)),ex=sg.a[0]+sg.ux*t-x,ez=sg.a[1]+sg.uz*t-z;if(ex*ex+ez*ez<(rr.w/2+.6)*(rr.w/2+.6))return true;}return false;};
-    for(let i=trees.length-1;i>=0;i--)if(onRoad(trees[i][0],trees[i][1]))trees.splice(i,1);}   /* median greenery is only drawn under the asphalt, never on it */
+    for(let i=trees.length-1;i>=0;i--)if(onRoad(trees[i][0],trees[i][1]))trees.splice(i,1);   /* median greenery is only drawn under the asphalt, never on it */
+    /* 십리대숲: bamboo thickets along the inside of the 태화강 bend (국가정원 side), between the water and the paths */
+    const [TX,TZ]=String(key).split('_').map(Number),x0=TX*IDX.T,z0=TZ*IDX.T;
+    if(TWT&&x0<-700&&x0+IDX.T>-2150&&z0<-650&&z0+IDX.T>-1520){const bam=[],wet=(x,z)=>waterAt(x,z)!=null,h01=(a,b)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1;
+      for(let x=Math.max(x0,-2150);x<Math.min(x0+IDX.T,-700);x+=4.5)for(let z=Math.max(z0,-1520);z<Math.min(z0+IDX.T,-650);z+=4.5){const px=x+h01(x,z)*3,pz=z+h01(z,x)*3;if(wet(px,pz))continue;
+        let near=false;for(let a=0;a<8&&!near;a++)for(const r of [9,18,28])if(wet(px+Math.cos(a*.785)*r,pz+Math.sin(a*.785)*r)){near=true;break;}if(!near)continue;
+        let W=false,E=false;for(let d=20;d<520&&!(W&&E);d+=20){if(!W&&wet(px-d,pz))W=true;if(!E&&wet(px+d,pz))E=true;}if(!(W&&E))continue;   /* inside the loop */
+        if(onRoad(px,pz)||hitTile(d,px,pz))continue;bam.push([px,pz,h01(px,pz)]);}
+      if(bam.length){const n=bam.length,st=new THREE.InstancedMesh(BAMBOO.stalk,BAMBOO.sm,n*5),lf=new THREE.InstancedMesh(BAMBOO.leaf,BAMBOO.lm,n*3),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E3=new THREE.Euler();let si=0,li=0;
+        for(const [x,z,r] of bam){const y=terr(x,z)-.1;for(let k=0;k<5;k++){const a=k*1.26+r*6,o=.5+((r*7+k*.37)%1)*1.3,hh=8+((r*13+k*.61)%1)*5;M4.compose(new V3(x+Math.cos(a)*o,y,z+Math.sin(a)*o),Q.setFromEuler(E3.set((((r*5+k)%1)-.5)*.12,0,(((r*3+k*.3)%1)-.5)*.12)),new V3(1,hh/10,1));st.setMatrixAt(si++,M4);}
+          for(let k=0;k<3;k++){const a=k*2.1+r*4,hh=6.5+k*2.2+r*2,sc=1+((r*11+k*.5)%1)*.6;M4.compose(new V3(x+Math.cos(a)*1.1,y+hh,z+Math.sin(a)*1.1),Q.setFromEuler(E3.set(0,a,0)),new V3(sc,sc*1.5,sc));lf.setMatrixAt(li++,M4);}}
+        st.castShadow=lf.castShadow=true;g.add(st,lf);}}}
   if(trees.length){const n=trees.length,c=new THREE.InstancedMesh(TREE_C,TREE_M,n),t=new THREE.InstancedMesh(TREE_T,TRUNK_M,n);trees.forEach(([x,z],i)=>{const k=.75+((x*13.1+z*7.7)%1+1)%1*.4;m4.compose(new V3(x,terr(x,z)-.1,z),q4.setFromEuler(e4.set(0,x*7.3,0)),new V3(k,k,k));c.setMatrixAt(i,m4);t.setMatrixAt(i,m4);});c.castShadow=true;t.castShadow=true;g.add(c,t);}
   if(vsig.length||psig.length){const L={},Mh=new THREE.Matrix4(),Ml=new THREE.Matrix4(),put=(im,i,m)=>im.setMatrixAt(i,m);
     const mk=(geo,mat,n,shadow)=>{const im=new THREE.InstancedMesh(geo,mat,Math.max(1,n));im.count=n;if(shadow)im.castShadow=true;g.add(im);return im;};
@@ -965,7 +976,75 @@ function buildTower(){const T=new THREE.Group(),cx=-356,cz=793,b=terr(cx,cz),whi
     for(let q=0;q<(two?2:1);q++){const g=new THREE.Group(),bd=new THREE.Mesh(new THREE.CylinderGeometry(.35,.42,2.2,8),bronze),hd=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),bronze),ar=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,1.4,6),bronze);
       bd.position.y=1.1;hd.position.y=2.45;ar.position.set(.35,2.6,0);ar.rotation.z=-.4-q*.6;g.add(bd,hd,ar);g.position.set(px+(q-.5*(two?1:0))*.8,b+1.8,pz);g.rotation.y=-ang;T.add(g);}}
   T.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(T);}
-function spinWheel(dt){if(!WHEEL.rot)return;WHEEL.rot.rotation.z+=dt*.035;for(const g of WHEEL.gond)g.rotation.z=-WHEEL.rot.rotation.z;}
+const BAMBOO={stalk:(()=>{const g=new THREE.CylinderGeometry(.06,.08,10,5);g.translate(0,5,0);return g;})(),leaf:new THREE.IcosahedronGeometry(1.3,0),sm:new THREE.MeshStandardMaterial({color:0x6f8f3a,roughness:.6}),lm:new THREE.MeshStandardMaterial({color:0x4f7d32,roughness:.85,flatShading:true})};
+/* ================= 명소 · 명물 (each drawn at its real place; the plain map building that stood for it is left out) ================= */
+const SIGHT_CLEAR=[[4486,19936,12],[11917,5153,9],[10835,6770,7],[-358,-1549,27]];
+const BEAM=[];
+function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})),add=(geo,mat,x,y,z,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=m.receiveShadow=true;S.add(m);return m;},
+    block=(x,z,hw,hd,ht)=>{const b={p:[[x-hw,z-hd],[x+hw,z-hd],[x+hw,z+hd],[x-hw,z+hd]],h:null,ht,x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd};collAdd(b);};
+  const label=(txt,w,h,bg,fg,font)=>new THREE.MeshBasicMaterial({map:tex(cvs(w*64,h*64,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=fg;g.font=font||`900 ${H*.62}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+H*.04);}))});
+  /* 등대: tapering tower, gallery, glass lantern with a turning beam, cap */
+  const lighthouse=(x,z,ht,r0,r1,body,cap,seg,band)=>{const b=terr(x,z);add(new THREE.CylinderGeometry(r0+1.2,r0+1.4,1,seg),M(0xb8b2a6),x,b+.5,z);
+    add(new THREE.CylinderGeometry(r1,r0,ht,seg),M(body),x,b+1+ht/2,z);if(band)for(const k of band)add(new THREE.CylinderGeometry(r1+(r0-r1)*(1-k)+.03,r1+(r0-r1)*(1-k-.08)+.03,ht*.08,seg),M(cap),x,b+1+ht*(k+.04),z);
+    const top=b+1+ht;add(new THREE.CylinderGeometry(r1+.8,r1+.8,.3,seg),M(0x333333),x,top+.15,z);
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2;add(new THREE.BoxGeometry(.06,1,.06),M(0x333333),x+Math.cos(a)*(r1+.7),top+.8,z+Math.sin(a)*(r1+.7));}
+    add(new THREE.TorusGeometry(r1+.7,.04,4,32),M(0x333333),x,top+1.3,z).rotation.x=Math.PI/2;
+    add(new THREE.CylinderGeometry(r1*.7,r1*.7,2.2,12),new THREE.MeshStandardMaterial({color:0xfff4c0,emissive:0xffd060,emissiveIntensity:.9,roughness:.2,transparent:true,opacity:.85}),x,top+1.4,z);
+    add(new THREE.SphereGeometry(r1*.78,14,8,0,Math.PI*2,0,Math.PI/2),M(cap,{metalness:.3}),x,top+2.5,z);add(new THREE.ConeGeometry(.15,1,6),M(0x333333),x,top+3.6,z);
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(4,60,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
+    beam.geometry.translate(0,-30,0);beam.geometry.rotateZ(Math.PI/2);const bp=new THREE.Group();bp.position.set(x,top+1.4,z);bp.add(beam);S.add(bp);BEAM.push(bp);block(x,z,r0,r0,top+3);};
+  /* 간절곶 등대 and 소망우체통 */
+  lighthouse(4486,19936,15.5,2.6,1.8,0xf6f5f0,0x2b2f36,24);
+  {const x=4450,z=20022,b=terr(x,z),red=M(0xa8120c,{roughness:.5}),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=0;S.add(G);
+    const put=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+    put(new THREE.BoxGeometry(5.2,.5,4),M(0x9d978c),0,.25,0);put(new THREE.BoxGeometry(3.6,.4,2.6),M(0x3a3a3a),0,.7,0);
+    put(new THREE.BoxGeometry(3.2,4.2,2.2),red,0,3,0);const roof=put(new THREE.CylinderGeometry(1.6,1.6,2.2,24,1,false,Math.PI/2,Math.PI),red,0,5.1,0);roof.rotation.x=Math.PI/2;
+    put(new THREE.BoxGeometry(3.3,.18,2.3),M(0xa81a16),0,5.1,0);put(new THREE.BoxGeometry(2,.18,.05),M(0x1a1a1a),0,4.3,1.11);
+    const sign=put(new THREE.PlaneGeometry(2.6,.75),label('소망우체통',4,1.2,'#ffffff','#c8231e'),0,3.35,1.111);
+    const em=put(new THREE.CircleGeometry(.42,24),label('〒',1,1,'#ffffff','#c8231e'),0,2.2,1.111);
+    put(new THREE.BoxGeometry(1.4,1.1,.04),M(0xf0ece2),0,1.25,1.115);
+    block(x,z,1.7,1.2,b+6.7);}
+  /* 울기등대 (white octagon) and 슬도등대 */
+  lighthouse(11917,5153,22,2.4,1.7,0xf4f2ec,0x2d3238,8);
+  lighthouse(10835,6770,9,1.5,1.1,0xf6f6f2,0x2d3238,16,[.25,.6]);
+  /* 장생포 고래: a humpback breaking the surface, on a low plinth */
+  {const x=6255,z=4058,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=.6;S.add(G);const back=M(0x34465a,{roughness:.5}),belly=M(0xdfe3e4,{roughness:.6});
+    const put=(geo,mat,px,py,pz,sx,sy,sz,rz,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.scale.set(sx||1,sy||1,sz||1);if(rz)m.rotation.z=rz;if(ry)m.rotation.y=ry;m.castShadow=true;G.add(m);return m;};
+    put(new THREE.CylinderGeometry(6,6.4,1.2,32),M(0x8c9aa5),0,.6,0);put(new THREE.CylinderGeometry(5.6,5.6,.12,32),M(0x3d7fa6,{roughness:.15,metalness:.2}),0,1.25,0);
+    const W=new THREE.Group();W.position.set(0,4.2,0);W.rotation.z=.55;G.add(W);const wput=(geo,mat,px,py,pz,sx,sy,sz,rz,rx)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.scale.set(sx||1,sy||1,sz||1);if(rz)m.rotation.z=rz;if(rx)m.rotation.x=rx;m.castShadow=true;W.add(m);return m;};
+    const sp=new THREE.SphereGeometry(1,28,18);wput(sp,back,0,0,0,6,1.9,2);wput(sp,belly,.6,-.55,0,5.4,1.35,1.75);
+    wput(new THREE.CylinderGeometry(.55,1.5,4,16),back,-6.8,.1,0,1,1,1,Math.PI/2);
+    for(const sd of [1,-1])wput(sp,back,-9.2,.25,sd*1.6,1.1,.16,1.9,.2,sd*.25);
+    for(const sd of [1,-1])wput(sp,belly,1.8,-.9,sd*2.4,2.6,.2,.6,-.6,sd*-.5);
+    for(const sd of [1,-1])wput(new THREE.SphereGeometry(.16,8,6),M(0x111111),4.3,.1,sd*1.45);
+    for(let i=0;i<6;i++)wput(new THREE.BoxGeometry(3.4,.05,.08),M(0xc9cfd2),2.6,-1.15,(i-2.5)*.3,1,1,1,-.15);
+    for(let i=0;i<4;i++){const d=put(new THREE.SphereGeometry(.35,8,6),M(0xbfe3f5,{transparent:true,opacity:.7}),-2+i*.6,1.5+i*.3,1.5-i*.4);}
+    block(x,z,6,6,b+9);}
+  /* 태화루: stone terrace, lower posts, raised floor with railings, upper hall, hipped tile roof with lifted corners */
+  {const x=-358,z=-1549,b=terr(x,z)+.1,G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=-.12;S.add(G);
+    const put=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+    const stone=M(0xb9b3a6,{roughness:.9}),wood=M(0x8a3324,{roughness:.7}),green=M(0x2f7a5c,{roughness:.6}),floor=M(0x9a7552,{roughness:.8}),tile=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:.75,side:THREE.DoubleSide});
+    put(new THREE.BoxGeometry(34,1.6,20),stone,0,.8,0);for(let i=0;i<5;i++)put(new THREE.BoxGeometry(8,.3,1.2),stone,0,.15+i*.3,10.6+(4-i)*.4);
+    const cols=[-12,-7.2,-2.4,2.4,7.2,12],rows=[-6,-2,2,6];
+    for(const cx of cols)for(const cz of rows){put(new THREE.CylinderGeometry(.42,.48,3.6,10),wood,cx,1.6+1.8,cz);put(new THREE.CylinderGeometry(.6,.6,.3,10),stone,cx,1.75,cz);}
+    put(new THREE.BoxGeometry(28,.45,15.4),floor,0,5.4,0);
+    for(const [w,d,px,pz] of [[28,.12,0,7.6],[28,.12,0,-7.6],[.12,15.2,14,0],[.12,15.2,-14,0]]){put(new THREE.BoxGeometry(w,.12,d||.12),wood,px,6.4,pz);put(new THREE.BoxGeometry(w,.12,d||.12),wood,px,5.95,pz);}
+    for(const cx of cols)for(const cz of rows)put(new THREE.CylinderGeometry(.36,.4,3.4,10),wood,cx,5.6+1.7,cz);
+    put(new THREE.BoxGeometry(25.2,.7,12.6),green,0,9.2,0);put(new THREE.BoxGeometry(25.6,.3,13),wood,0,8.75,0);
+    /* roof */
+    const ex=18,ez=11,rx=9,y0=9.5,y1=15,up=1.1,V=[[-ex,y0+up,ez],[0,y0,ez],[ex,y0+up,ez],[ex,y0+up,-ez],[0,y0,-ez],[-ex,y0+up,-ez],[rx,y1,0],[-rx,y1,0],[ex,y0+.2,0],[-ex,y0+.2,0]];
+    const F=[[0,1,7],[1,6,7],[1,2,6],[3,4,6],[4,7,6],[4,5,7],[2,8,6],[8,3,6],[5,9,7],[9,0,7]],pa=[];for(const t of F)for(const i of t)pa.push(...V[i]);
+    const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));rg.computeVertexNormals();put(rg,tile,0,0,0);
+    put(new THREE.BoxGeometry(2*rx+1.4,.7,.8),M(0x3a3d42),0,y1+.2,0);
+    for(const sd of [1,-1]){const o=put(new THREE.BoxGeometry(.5,1.3,.9),M(0x3a3d42),sd*(rx+.6),y1+.5,0);}
+    const pl=put(new THREE.PlaneGeometry(3.6,1.3),label('太和樓',3.6,1.3,'#1f3b2e','#f2d27a','900 52px serif'),0,8.2,6.32);
+    block(x,z,17,10,b+y1);}
+  /* 외고산 옹기마을: giant onggi jars */
+  {const x=-2860,z=11553,b=terr(x,z),brown=M(0x5a3a22,{roughness:.35,metalness:.05});
+    const prof=[[0,0],[1.7,0],[2.6,.8],[3.5,2.6],[3.8,4.2],[3.4,5.8],[2.3,6.8],[2.1,7.2],[2.4,7.4],[2.4,7.6],[0,7.6]].map(([r,y])=>new THREE.Vector2(r,y));const JG=new THREE.LatheGeometry(prof,28);
+    for(const [dx,dz,k] of [[0,0,1],[7,3,.55],[-6,4,.45],[4,-7,.4]]){const m=add(JG,brown,x+dx,b,z+dz);m.scale.setScalar(k);block(x+dx,z+dz,3.6*k,3.6*k,b+7.6*k);}}
+  S.traverse(o=>{if(o.isMesh&&o.castShadow===undefined)o.castShadow=true;});scene.add(S);}
+function spinWheel(dt){for(const b of BEAM)b.rotation.y+=dt*.6;if(!WHEEL.rot)return;WHEEL.rot.rotation.z+=dt*.035;for(const g of WHEEL.gond)g.rotation.z=-WHEEL.rot.rotation.z;}
 function nearCar(){if(Math.hypot(CAR.x-WALK.x,CAR.z-WALK.z)<3.6)return 'own';for(const t of TRAFFIC)if(Math.hypot(t.x-WALK.x,t.z-WALK.z)<3.4)return t;
   for(let i=0;i<PARKED.length;i++){const p=PARKED[i];if(Math.hypot(p.x-WALK.x,p.z-WALK.z)<3.4){// swap back into a parked car
       PARKED.splice(i,1);PARKED.push({g:CAR.g,x:CAR.x,z:CAR.z,h:CAR.h});CAR.g=p.g;CAR.x=p.x;CAR.z=p.z;CAR.h=p.h;return 'own';}}return null;}
@@ -1260,7 +1339,7 @@ async function getJSON(u,onp){const r=await fetch(u);if(!r.ok)throw new Error(u+
   try{IDX=await getJSON('data/index.json?t='+Date.now(),n=>{$('#progi').style.width=Math.min(40,n/40000)+'%';});BIG=await getJSON('data/big.json',n=>{$('#progi').style.width=(40+Math.min(40,n/60000))+'%';});}
   catch(e){$('#go').textContent='지도를 불러오지 못했어요';console.error(e);return;}
   const VQ='?v='+(IDX.v||'1');if(IDX.hm){THI=IDX.hm;try{await loadHeights('data/height.png'+VQ);}catch(e){console.warn('no terrain',e);THM=null;}}
-  if(!THM)buildBig();buildLandmarks();buildWheel();buildTower();buildFar();MAPIMG=new Image();MAPIMG.src='data/map.png'+VQ;groundUpdate({x:0,z:0},true);
+  if(!THM)buildBig();buildLandmarks();buildWheel();buildTower();buildSights();buildFar();MAPIMG=new Image();MAPIMG.src='data/map.png'+VQ;groundUpdate({x:0,z:0},true);
   
   let start=null;try{start=JSON.parse(localStorage.getItem('ul.pos'));}catch(e){}
   const hy=IDX.places.find(p=>p[0].includes('현대백화점 울산점'))||['현백사거리','',2290,-60];  // 삼산동 현대백화점 앞
