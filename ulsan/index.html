@@ -398,12 +398,12 @@ function buildTile(key,d){
        and the open-cut parts are cut out of the ground so you can see down into them */
       let acc3=0;for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],L=segL[i];if(L<.05)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux,n=Math.max(1,Math.ceil(L/5));
         for(let k=0;k<n;k++){const t0=L*k/n,t1=L*(k+1)/n,c0=[a[0]+ux*t0,a[1]+uz*t0],c1=[a[0]+ux*t1,a[1]+uz*t1],sd0=info?info[5]+(info[6]||1)*(acc3+t0):0,sd1=info?info[5]+(info[6]||1)*(acc3+t1):0;
-          const r0=BR.ramp?BR.ramp(c0[0],c0[1]):deckAt(info,layer,sd0,c0[0],c0[1]),r1=BR.ramp?BR.ramp(c1[0],c1[1]):deckAt(info,layer,sd1,c1[0],c1[1]),g0=terr(c0[0],c0[1]),g1=terr(c1[0],c1[1]),cov=g0-r0>6.2&&g1-r1>6.2,o=hw+.3;
+          const r0=BR.ramp?BR.ramp(c0[0],c0[1]):deckAt(info,layer,sd0,c0[0],c0[1]),r1=BR.ramp?BR.ramp(c1[0],c1[1]):deckAt(info,layer,sd1,c1[0],c1[1]),g0=terr(c0[0],c0[1]),g1=terr(c1[0],c1[1]),cov=g0-r0>6.2&&g1-r1>6.2&&(overX(c0[0],c0[1],ux,uz)||overX(c1[0],c1[1],ux,uz)),o=hw+.3;
           for(const sd of [1,-1]){const P0=[c0[0]+nx*o*sd,c0[1]+nz*o*sd],P1=[c1[0]+nx*o*sd,c1[1]+nz*o*sd],top0=cov?r0+5.6:Math.max(r0+.9,terr(P0[0],P0[1])+.2),top1=cov?r1+5.6:Math.max(r1+.9,terr(P1[0],P1[1])+.2);
             TUNW.quad([P0[0],r0-.2,P0[1]],[P1[0],r1-.2,P1[1]],[P1[0],top1,P1[1]],[P0[0],top0,P0[1]],[-nx*sd,0,-nz*sd],[[0,0],[(t1-t0)/3,0],[(t1-t0)/3,(top1-r1)/3],[0,(top0-r0)/3]]);}
           if(cov){TUNC.quad([c0[0]+nx*o,r0+5.6,c0[1]+nz*o],[c1[0]+nx*o,r1+5.6,c1[1]+nz*o],[c1[0]-nx*o,r1+5.6,c1[1]-nz*o],[c0[0]-nx*o,r0+5.6,c0[1]-nz*o],[0,-1,0],[[0,0],[1,0],[1,1],[0,1]]);
             if(k%2===0){const m=[(c0[0]+c1[0])/2,(c0[1]+c1[1])/2],ry=(r0+r1)/2+5.55;for(const sd of [1,-1]){const q=[m[0]+nx*(hw-1)*sd,m[1]+nz*(hw-1)*sd];TUNL.quad([q[0]-ux*.9-nx*.15,ry,q[1]-uz*.9-nz*.15],[q[0]+ux*.9-nx*.15,ry,q[1]+uz*.9-nz*.15],[q[0]+ux*.9+nx*.15,ry,q[1]+uz*.9+nz*.15],[q[0]-ux*.9+nx*.15,ry,q[1]-uz*.9+nz*.15],[0,-1,0],[[0,0],[1,0],[1,1],[0,1]]);}}}
-          else if(Math.max(g0-r0,g1-r1)>.35)holes.push([c0[0],c0[1],c1[0],c1[1],w+.8]);}
+          else if(Math.max(g0-r0,g1-r1)>.35)holes.push([c0[0],c0[1],c1[0],c1[1],w-.4]);}
         acc3+=L;}}
     /* approach ramps: where the deck is low, its sides are solid retaining walls down to the ground (like a real 고가차도 ramp) */
     if(!tun){let acc2=0;for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],L=segL[i];if(L<.05){continue;}const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux,n=Math.max(1,Math.ceil(L/5));
@@ -420,8 +420,26 @@ function buildTile(key,d){
     R=BR.R;M=BR.M;C=BR.C;A=BR.A;TA=BR.TA;BR=null;};
   const lights=[],trees=[],runs=[];
   const PT=(d.pt||[]).filter(P=>!tunMountain(P.slice(5)));
-  for(const r of d.r){endBridge();const [w,cls,lanes,ow,layer,ni,f]=r;const p=pts(f);if(p.length<2)continue;
-    const isRamp=!layer&&cls<=8&&PT.length>0&&p.some((q,i)=>{if(!rampDepth(PT,q[0],q[1]))return false;const o=p[i+1]||p[i-1],dx=o[0]-q[0],dz=o[1]-q[1],L=Math.hypot(dx,dz)||1;return PT.some(P=>Math.abs((dx*P[2]+dz*P[3])/L)>.85);});
+  /* streets at ground level crossing over a 지하차도: only there is it a covered box; elsewhere it is an open cut you can look down into */
+  const XS=[];for(const r of d.r){if(r[4]!==0||r[1]>9)continue;const p=pts(r[6]);for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dz=p[i+1][1]-p[i][1],L=Math.hypot(dx,dz);if(L>.5)XS.push([p[i][0],p[i][1],dx/L,dz/L,L,r[0]/2]);}}
+  /* sunk corridors (지하차도 and the 110 m ramps down to it): street-level roads drawn alongside are moved clear of the cut,
+     because the map's road centre lines often put them a few metres into it */
+  const CORR=[];for(const r of d.r){if(r[4]>=0||!r[7]||tunMountain(r[7]))continue;const p=pts(r[6]);for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dz=p[i+1][1]-p[i][1],L=Math.hypot(dx,dz);if(L>.5)CORR.push([p[i][0],p[i][1],dx/L,dz/L,L,r[0]/2,0]);}}
+  for(const P of PT)CORR.push([P[0],P[1],P[2],P[3],110,P[4]/2,1]);
+  const clearCut=(p,hw)=>{if(!CORR.length)return p;let hit=false;for(const q of p)for(const c of CORR){const vx=q[0]-c[0],vz=q[1]-c[1],t=vx*c[2]+vz*c[3];if(t>-60&&t<c[4]+60&&Math.abs(vx*c[3]-vz*c[2])<hw+c[5]+80){hit=true;break;}}if(!hit)return p;
+    const o=[p[0]];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/8));for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
+    const sh=o.map((q,i)=>{const nb=o[i+1]||o[i-1],dx=nb[0]-q[0],dz=nb[1]-q[1],l=Math.hypot(dx,dz)||1;let bx=0,bz=0,best=0;
+      for(const c of CORR){if(Math.abs((dx*c[2]+dz*c[3])/l)<.8)continue;const vx=q[0]-c[0],vz=q[1]-c[1],t=vx*c[2]+vz*c[3];if(t<-2||t>c[4]+2)continue;
+        const side=vx*c[3]-vz*c[2],lat=Math.abs(side),need=hw+c[5]+.9,f=c[6]?1-sm01((t-70)/35):1,m=(need-lat)*f;if(m>best){best=m;const sg=side<0?-1:1;bx=c[3]*sg;bz=-c[2]*sg;}}
+      return best>0?[bx*best,bz*best]:[0,0];});
+    for(let it=0;it<3;it++)for(let i=1;i<sh.length-1;i++)for(const k of [0,1]){const m=(sh[i-1][k]+sh[i+1][k])/2;if(Math.abs(m)>Math.abs(sh[i][k]))sh[i][k]=m;}   /* ease into the offset */
+    return o.map((q,i)=>[q[0]+sh[i][0],q[1]+sh[i][1]]);};
+  const overX=(x,z,ux,uz)=>{for(const [ax,az,sx,sz,L,h] of XS){if(Math.abs(sx*ux+sz*uz)>.75)continue;const vx=x-ax,vz=z-az,t=vx*sx+vz*sz;if(t<-h||t>L+h)continue;if(Math.abs(vx*sz-vz*sx)<h+4)return true;}return false;};
+  for(const r of d.r){endBridge();const [w,cls,lanes,ow,layer,ni,f]=r;let p=pts(f);if(p.length<2)continue;
+    /* only the road that carries on from the 지하차도 mouth ramps down; side roads running alongside (frontage lanes) stay at street level */
+    const isRamp=!layer&&cls<=8&&PT.length>0&&[0,p.length-1].some(i=>{const q=p[i],o=p[i?i-1:1],dx=o[0]-q[0],dz=o[1]-q[1],L=Math.hypot(dx,dz)||1;   /* an END of the road sits at the mouth (or on its line further out) and the road heads away from it */
+      return PT.some(P=>{const vx=q[0]-P[0],vz=q[1]-P[1],t=vx*P[2]+vz*P[3],lat=Math.abs(vx*P[3]-vz*P[2]);return t>-3&&t<110&&lat<Math.max(2.5,P[4]*.3)&&(dx*P[2]+dz*P[3])/L>.85;});});
+    if(!layer&&!isRamp&&cls<=9)p=clearCut(p,w/2);
     const att=!layer&&r[7]&&r[7][0]==='R'?r[7]:null;
     const attH=att?(x,z)=>{const q=polyS(p,x,z),sw=att[4]+q.s,Lw=att[3],D=Math.min(160,Lw*.85),g=terr(x,z);let h=g;
       if(att[1]){const e=att[1],hA=deckAt(e,e[6],e[5],e[0],e[1],1)-terr(p[0][0],p[0][1]);h=Math.max(h,g+hA*(1-sm01(sw/D)));}
@@ -654,10 +672,14 @@ MAT.sea=new THREE.MeshStandardMaterial({fog:false,color:0x1d4e66,roughness:.08,m
 MAT.sea.onBeforeCompile=sh=>hazeShader(sh);
 const water=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,MAT.sea);m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=1;m.visible=false;scene.add(m);return m;})();
 MAT.tunW=new THREE.MeshStandardMaterial({color:0xc9c6bd,roughness:.85});MAT.tunC=new THREE.MeshStandardMaterial({color:0x4a4d52,roughness:.9});MAT.tunL=new THREE.MeshBasicMaterial({color:0xffe9b0});
-const HOLE={S:2400,cv:document.createElement('canvas'),cx:0,cz:0};HOLE.cv.width=HOLE.cv.height=1024;HOLE.tex=new THREE.CanvasTexture(HOLE.cv);HOLE.tex.flipY=false;HOLE.tex.magFilter=THREE.LinearFilter;
+const HOLE={S:2400,cv:document.createElement('canvas'),cx:0,cz:0};HOLE.cv.width=HOLE.cv.height=2048;HOLE.tex=new THREE.CanvasTexture(HOLE.cv);HOLE.tex.flipY=false;HOLE.tex.magFilter=THREE.LinearFilter;
 let HOLES_DIRTY=true;
-function drawHoles(){HOLES_DIRTY=false;const g=HOLE.cv.getContext('2d'),k=1024/HOLE.S;g.clearRect(0,0,1024,1024);g.strokeStyle='#fff';g.lineCap='butt';HOLE.cx=GROUND.cx;HOLE.cz=GROUND.cz;
-  for(const t of TILES.values()){if(!t.built||!t.built.holes)continue;for(const [ax,az,bx,bz,w] of t.built.holes){g.lineWidth=w*k;g.beginPath();g.moveTo((ax-HOLE.cx)*k+512,(az-HOLE.cz)*k+512);g.lineTo((bx-HOLE.cx)*k+512,(bz-HOLE.cz)*k+512);g.stroke();}}
+function drawHoles(){HOLES_DIRTY=false;const g=HOLE.cv.getContext('2d'),k=2048/HOLE.S;g.clearRect(0,0,2048,2048);g.strokeStyle='#fff';g.lineCap='butt';HOLE.cx=GROUND.cx;HOLE.cz=GROUND.cz;
+  for(const t of TILES.values()){if(!t.built||!t.built.holes)continue;for(const [ax,az,bx,bz,w] of t.built.holes){g.lineWidth=w*k;g.beginPath();g.moveTo((ax-HOLE.cx)*k+1024,(az-HOLE.cz)*k+1024);g.lineTo((bx-HOLE.cx)*k+1024,(bz-HOLE.cz)*k+1024);g.stroke();}}
+  /* the paved ground is a coarse grid that follows the hills less exactly than the roads do, so on slopes it poked through the asphalt in ragged
+     patches: it is simply not drawn under street-level roads (a little narrower than the road, so no gap shows at the kerb) */
+  g.lineJoin='round';g.lineCap='round';for(const t of TILES.values()){if(!t.built||!t.built.runs)continue;for(const r of t.built.runs){if(r.layer!==0||r.deck||r.w<2)continue;
+    g.lineWidth=Math.max(.8,r.w-2.4)*k;g.beginPath();r.p.forEach((q,i)=>{const X=(q[0]-HOLE.cx)*k+1024,Y=(q[1]-HOLE.cz)*k+1024;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();}}
   HOLE.tex.needsUpdate=true;if(HOLE.u)HOLE.u.value.set(HOLE.cx,HOLE.cz);}
 MAT.ground.vertexColors=true;MAT.ground.fog=false;MAT.ground.polygonOffset=true;MAT.ground.polygonOffsetFactor=2;MAT.ground.polygonOffsetUnits=4;MAT.ground.onBeforeCompile=sh=>{sh.uniforms.holeMap={value:HOLE.tex};sh.uniforms.holeO={value:new THREE.Vector2(HOLE.cx,HOLE.cz)};HOLE.u=sh.uniforms.holeO;sh.uniforms.holeS={value:HOLE.S};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float pave;\nvarying float vPave;\nvarying vec3 vWP;').replace('#include <uv_vertex>','#include <uv_vertex>\nvPave=pave;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
