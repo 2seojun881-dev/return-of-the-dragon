@@ -49,6 +49,9 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
 #mapOut{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
 #mapMe{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);color:#1f5ea8!important}
 #mapAttr{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);font:600 9px 'Noto Sans KR';color:#4a4a4a;background:rgba(255,255,255,.7);padding:1px 6px;border-radius:4px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+#mapSight{position:absolute;z-index:3;top:calc(max(14px,env(safe-area-inset-top,0px)) + 44px);left:max(14px,env(safe-area-inset-left,0px));border:0;border-radius:22px;padding:9px 15px;background:#1f5ea8;color:#fff;font:800 15px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+#sightList{position:absolute;z-index:3;top:calc(max(14px,env(safe-area-inset-top,0px)) + 92px);left:max(14px,env(safe-area-inset-left,0px));right:max(70px,env(safe-area-inset-right,0px));max-height:60vh;overflow-y:auto;display:flex;flex-wrap:wrap;gap:7px;background:rgba(255,255,255,.95);border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#sightList button{border:1.5px solid #c9d6e6;border-radius:18px;background:#f4f7fb;padding:8px 12px;font:700 14px 'Noto Sans KR',sans-serif;color:#1d2228;cursor:pointer}
 #mapHint{position:absolute;z-index:2;top:max(14px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.92);border-radius:10px;padding:7px 11px;font:700 13px/1.3 'Noto Sans KR',sans-serif;color:#1d2228;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #lm{display:none!important;position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left,0px));right:70px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #lm button{flex:none;border:0;border-radius:18px;padding:8px 12px;background:#fff;color:#1d2228;font:700 12px/1 'Noto Sans KR',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
@@ -120,7 +123,7 @@ html.rot body{position:fixed;top:0;left:0;width:100vh;height:100vw;transform-ori
 <div id="joy"><i></i></div>
 <div id="pad"><div id="flyUD" hidden><button class="pb" id="bUp" type="button" aria-label="위로">▲</button><button class="pb" id="bDn" type="button" aria-label="아래로">▼</button></div><button class="pb" id="bFly" type="button" hidden>날기</button><button class="pb" id="act" type="button">내리기</button><button class="pb" id="brk" type="button">브레이크</button><button class="pb" id="gas" type="button">엑셀</button></div>
 <div id="side"><button class="pb" id="bMap" type="button">지도</button><button class="pb" id="bCam" type="button">시점</button><button class="pb" id="bGfx" type="button">보통</button><button class="pb" id="bOri" type="button" title="세로·가로 화면 바꾸기">⟲ 세로</button><button class="pb" id="bInst2" type="button" hidden>📲 앱 설치</button><button class="pb" id="bExit" type="button">나가기</button></div>
-<div id="map" hidden><canvas id="mapc"></canvas><div id="mapAttr">지도 © OpenStreetMap 기여자 · 건물 국토교통부 GIS건물통합정보 · 지형 Copernicus DEM · 차로 국가교통정보센터</div><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
+<div id="map" hidden><canvas id="mapc"></canvas><div id="mapAttr">지도 © OpenStreetMap 기여자 · 건물 국토교통부 GIS건물통합정보 · 지형 Copernicus DEM · 차로 국가교통정보센터</div><button id="mapSight" type="button">⭐ 명소 바로가기</button><div id="sightList" hidden></div><div id="mapHint">끌어서 이동 · 두 손가락으로 확대 · 누른 곳으로 순간이동</div><button class="mbtn" id="mapClose" type="button" aria-label="닫기">✕</button><button class="mbtn" id="mapIn" type="button" aria-label="확대">+</button><button class="mbtn" id="mapOut" type="button" aria-label="축소">−</button><button class="mbtn" id="mapMe" type="button" aria-label="내 위치">◎</button><div id="lm"></div></div>
 <div id="title"><div id="tbox"><h1>울산소통</h1><div id="prog"><i id="progi"></i></div>
 <div id="tabs"><button type="button" id="tNew" class="on">캐릭터 만들기</button><button type="button" id="tLog">로그인</button></div>
 <form id="fAcc" autocomplete="on" onsubmit="return false">
@@ -1066,7 +1069,14 @@ let MAPIMG=null;
 /* full map: same look as the minimap (north up). Zoomed out it shows map.png; zoomed in it draws the real roads and buildings
    from the tiles (fetching the ones in view), so any place looks exactly like the minimap. Tap = teleport there. */
 const MAPV={x:0,z:0,mpp:20};   /* centre (m) and metres per screen pixel */
-function openMap(){const F=focus();MAPV.x=F.x;MAPV.z=F.z;MAPV.mpp=4;$('#map').hidden=false;drawMap();}
+/* 명소: pins on the full map and a list; tap one to go straight there */
+const SIGHTS=[['📮','간절곶 소망우체통',4450,20034],['🗼','간절곶 등대',4486,19948],['🌉','대왕암 출렁다리',11632,4984],['🗼','울기등대',11917,5166],['🗼','슬도등대',10835,6782],
+  ['🐋','장생포 고래',6255,4072],['🏯','태화루',-358,-1528],['🎋','십리대숲 · 태화강 국가정원',-1300,-1100],['🎡','롯데 관람차',2494,190],['🗽','공업탑',-356,808],
+  ['🏺','외고산 옹기마을',-2860,11568],['🔭','울산대교 전망대',8589,4180],['🏖️','일산해수욕장',10879,4863],['🪨','반구대 암각화',-12165,-7195]];
+function goSight(S){$('#sightList').hidden=true;teleport(S[2],S[3],1);toast(S[0]+' '+S[1]+'에 왔어요');}
+{const box=$('#sightList');for(const S of SIGHTS){const b=document.createElement('button');b.type='button';b.textContent=S[0]+' '+S[1];b.onclick=()=>goSight(S);box.append(b);}
+  $('#mapSight').onclick=()=>{box.hidden=!box.hidden;};}
+function openMap(){$('#sightList').hidden=true;const F=focus();MAPV.x=F.x;MAPV.z=F.z;MAPV.mpp=4;$('#map').hidden=false;drawMap();}
 $('#bMap').onclick=openMap;$('#mm').onclick=openMap;$('#mapClose').onclick=()=>{$('#map').hidden=true;};
 $('#mapIn').onclick=()=>{MAPV.mpp=Math.max(.35,MAPV.mpp/1.6);drawMap();};$('#mapOut').onclick=()=>{MAPV.mpp=Math.min(60,MAPV.mpp*1.6);drawMap();};
 $('#mapMe').onclick=()=>{const F=focus();MAPV.x=F.x;MAPV.z=F.z;drawMap();};
@@ -1085,7 +1095,11 @@ function drawMap(){const c=$('#mapc'),W=c.clientWidth,H=c.clientHeight,dpr=Math.
     for(const cls of [9,8,7,6,5,4,3,2,1,0])for(const d of ds)for(const r of d.r){if(r[1]!==cls)continue;g.strokeStyle=cls<=1?'#f7c95b':cls<=4?'#ffffff':'#f6f3ec';g.lineWidth=Math.max(r[0],2.5*MAPV.mpp);const f=r[6];g.beginPath();g.moveTo(f[0],f[1]);for(let i=2;i<f.length;i+=2)g.lineTo(f[i],f[i+1]);g.stroke();}
     g.fillStyle='#e04a3a';for(const t of TRAFFIC)g.fillRect(t.x-2*MAPV.mpp,t.z-2*MAPV.mpp,4*MAPV.mpp,4*MAPV.mpp);
     g.restore();}
-  if(MAPV.mpp>2.5){g.font='700 12px "Noto Sans KR",sans-serif';g.textAlign='center';for(const L of LMS){const x=X(L[2]),y=Y(L[3]);if(x<-50||x>W+50||y<-20||y>H+20)continue;g.fillStyle='#d8432f';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(L[0],x,y-8);g.fillStyle='#16191d';g.fillText(L[0],x,y-8);}}
+  if(false){g.font='700 12px "Noto Sans KR",sans-serif';g.textAlign='center';for(const L of LMS){const x=X(L[2]),y=Y(L[3]);if(x<-50||x>W+50||y<-20||y>H+20)continue;g.fillStyle='#d8432f';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(L[0],x,y-8);g.fillStyle='#16191d';g.fillText(L[0],x,y-8);}}
+  g.textAlign='center';g.textBaseline='middle';for(const S of SIGHTS){const x=X(S[2]),y=Y(S[3]);if(x<-60||x>W+60||y<-30||y>H+30)continue;
+    g.fillStyle='#fff';g.strokeStyle='#1f5ea8';g.lineWidth=2.5;g.beginPath();g.arc(x,y,15,0,7);g.fill();g.stroke();g.font='17px sans-serif';g.fillText(S[0],x,y+1);
+    if(MAPV.mpp<25||S[0]==='📮'){g.font='800 12px "Noto Sans KR",sans-serif';g.lineWidth=3.5;g.strokeStyle='rgba(255,255,255,.95)';g.strokeText(S[1],x,y+25);g.fillStyle='#16233a';g.fillText(S[1],x,y+25);}}
+  g.textBaseline='alphabetic';
   const F=focus(),hd=MODE==='car'?CAR.h:WALK.face,px=X(F.x),py=Y(F.z);g.save();g.translate(px,py);g.rotate(Math.PI-hd);g.fillStyle='#1f5ea8';g.beginPath();g.moveTo(0,-15);g.lineTo(10,10);g.lineTo(0,5);g.lineTo(-10,10);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();g.restore();
   /* scale bar */const m=[20,50,100,200,500,1000,2000,5000,10000].find(v=>v/MAPV.mpp>70)||10000,bl=m/MAPV.mpp;g.fillStyle='rgba(255,255,255,.85)';g.fillRect(12,H-78,bl+16,26);g.fillStyle='#1d2228';g.fillRect(20,H-60,bl,3);g.font='700 11px "Noto Sans KR",sans-serif';g.textAlign='left';g.fillText(m>=1000?m/1000+'km':m+'m',20,H-64);}
 {const mb=$('#mapc');const P=new Map();let moved=0,pd=0;
@@ -1093,7 +1107,8 @@ function drawMap(){const c=$('#mapc'),W=c.clientWidth,H=c.clientHeight,dpr=Math.
  mb.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;
    if(P.size===2){P.set(e.pointerId,VXY(e.clientX,e.clientY));const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>0)MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*pd/Math.max(1,d)));pd=d;moved=99;drawMap();return;}
    const q=VXY(e.clientX,e.clientY),dx=q[0]-p[0],dy=q[1]-p[1];moved+=Math.abs(dx)+Math.abs(dy);MAPV.x-=dx*MAPV.mpp;MAPV.z-=dy*MAPV.mpp;P.set(e.pointerId,q);drawMap();});
- const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size<2)pd=0;if(e.type==='pointerup'&&moved<8&&p&&P.size===0){const r=mb.getBoundingClientRect(),[cx,cy]=VXY(r.left+r.width/2,r.top+r.height/2),[ex,ey]=VXY(e.clientX,e.clientY);teleport(MAPV.x+(ex-cx)*MAPV.mpp,MAPV.z+(ey-cy)*MAPV.mpp);}};
+ const up=e=>{const p=P.get(e.pointerId);P.delete(e.pointerId);if(P.size<2)pd=0;if(e.type==='pointerup'&&moved<8&&p&&P.size===0){const r=mb.getBoundingClientRect(),[cx,cy]=VXY(r.left+r.width/2,r.top+r.height/2),[ex,ey]=VXY(e.clientX,e.clientY);$('#sightList').hidden=true;
+   const hit=SIGHTS.find(S=>Math.hypot(cx+(S[2]-MAPV.x)/MAPV.mpp-ex,cy+(S[3]-MAPV.z)/MAPV.mpp-ey)<22);if(hit){goSight(hit);return;}teleport(MAPV.x+(ex-cx)*MAPV.mpp,MAPV.z+(ey-cy)*MAPV.mpp);}};
  mb.addEventListener('pointerup',up);mb.addEventListener('pointercancel',up);
  mb.addEventListener('wheel',e=>{e.preventDefault();MAPV.mpp=Math.max(.35,Math.min(60,MAPV.mpp*(e.deltaY>0?1.2:.83)));drawMap();},{passive:false});
  addEventListener('resize',()=>{if(!$('#map').hidden)drawMap();});}
@@ -1101,7 +1116,7 @@ let LMS=[];
 const LMWANT=['현대백화점','롯데백화점','태화강 국가정원','십리대숲','울산대교','대왕암','일산해수욕장','울산대공원','울산역','울산대학교','장생포','간절곶','울산시청','울산광역시청','문수','태화루','성남동','진하해수욕장','강동','정자'];
 function buildLandmarks(){const out=[];for(const w of LMWANT){const p=IDX.places.find(q=>q[0].includes(w));if(p&&!out.some(o=>o[0]===p[0]))out.push(p);}LMS=out.slice(0,16);
   const box=$('#lm');box.textContent='';for(const L of LMS){const b=document.createElement('button');b.type='button';b.textContent=L[0];b.onclick=()=>teleport(L[2],L[3]);box.append(b);}}
-function teleport(x,z){// find the nearest road point and put the car on it
+function teleport(x,z,look){// find the nearest road point and put the car on it
   let best=null,bd=1e9;for(const [tx,tz] of IDX.tiles){const d=Math.hypot((tx+.5)*IDX.T-x,(tz+.5)*IDX.T-z);if(d<bd){bd=d;best=[tx,tz];}}
   const k=best[0]+'_'+best[1];CAR.v=0;
   const go=()=>{MODE='walk';WALK.g.visible=true;WALK.fly=false;WALK.landing=false;CAR.x=x;CAR.z=z;CAR.yy=null;for(const tr of TRAFFIC)scene.remove(tr.g);TRAFFIC.length=0;streamTiles(true);
@@ -1111,6 +1126,8 @@ function teleport(x,z){// find the nearest road point and put the car on it
       const h=Math.atan2(sg.ux,sg.uz);if(free(px,pz,h)){bd=d;best=[px,pz,h];}}}}
     if(best){CAR.x=best[0];CAR.z=best[1];CAR.h=best[2];}CAR.v=0;
     {const h=CAR.h,nx=Math.cos(h),nz=-Math.sin(h);let wx=CAR.x,wz=CAR.z;for(let o=3;o<14;o+=1){const px=CAR.x+nx*o,pz=CAR.z+nz*o;if(!hitB(px,pz,.3)){wx=px;wz=pz;}else break;if(o>=6)break;}WALK.x=wx;WALK.z=wz;WALK.face=h;WALK.yy=null;CAR.x=-1e6;CAR.z=-1e6;}   /* stand on the pavement beside the road */
+    if(look){/* a 명소: stand on open ground ~22 m from it, facing it */let pick=null;for(const r of [22,30,40,15,55])for(let a=0;a<6.28&&!pick;a+=.4){const px=x+Math.sin(a+Math.PI)*r,pz=z+Math.cos(a+Math.PI)*r;if(!hitB(px,pz,.6)&&waterAt(px,pz)==null)pick=[px,pz];}
+      if(pick){WALK.x=pick[0];WALK.z=pick[1];WALK.yy=null;}WALK.face=Math.atan2(x-WALK.x,z-WALK.z);}
     setUI();camera.position.set(WALK.x-Math.sin(WALK.face)*8,6+terr(WALK.x,WALK.z),WALK.z-Math.cos(WALK.face)*8);streamTiles(true);};
   const t=TILES.get(k);if(t&&t.data)go();else fetch('data/t/'+k+'.json').then(r=>r.json()).then(js=>{TILES.set(k,{data:js});go();}).catch(go);
   $('#map').hidden=true;}
