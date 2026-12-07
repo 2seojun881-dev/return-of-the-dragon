@@ -14,6 +14,7 @@ import osmium
 SRC, OUT = sys.argv[1], sys.argv[2]
 GIS = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
 NL = sys.argv[4] if len(sys.argv) > 4 else None
+SHOPS = [p for p in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if p]   # 상가(상권)정보 csv/zip files
 LAT0, LON0 = 35.5394, 129.3114          # 울산광역시청
 KX, KZ = 111320 * math.cos(math.radians(LAT0)), 110540
 T = 500                                  # tile size (m)
@@ -358,6 +359,11 @@ if GIS:
 else:
     for q, holes, h, kind, name, hexp in osmb: emit(q, holes, h, kind, name)
 
+if SHOPS:   # every shop in Ulsan with its real name and floor, for the signboards
+    import shops as shops_mod
+    for name, cat, x, z, fl in shops_mod.load(SHOPS, xy):
+        t = tile(tkey(x, z)); t['s'].append([tname(t, name), cat, x, z, fl])
+
 for ref, (c, x, z, cls, mid) in nodeuse.items():   # junctions of real roads get crosswalks / stop lines
     if (c >= 3 or c >= 2 and mid) and cls <= 7: tile(tkey(x, z))['x'].append([round(x, 1), round(z, 1), cls])
 
@@ -380,7 +386,7 @@ for p in places:
 xs = [i[0] for i in index]; zs = [i[1] for i in index]
 box = [min(xs) * T, min(zs) * T, (max(xs) + 1) * T, (max(zs) + 1) * T]
 json.dump({'o': [LAT0, LON0], 'T': T, 'box': box, 'tiles': index, 'places': pl, 'hoods': hoods,
-           'src': '© OpenStreetMap contributors (ODbL)' + (' · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형)' if GIS else '') + (' · 차로: 국가교통정보센터 표준노드링크' if NL else '')}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+           'src': '© OpenStreetMap contributors (ODbL)' + (' · 건물: 국토교통부 GIS건물통합정보 (공공누리 제1유형)' if GIS else '') + (' · 차로: 국가교통정보센터 표준노드링크' if NL else '') + (' · 상가: 소상공인시장진흥공단 상가(상권)정보' if SHOPS else '')}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump(big, open(os.path.join(OUT, 'big.json'), 'w'), separators=(',', ':'))
 
 # overview map

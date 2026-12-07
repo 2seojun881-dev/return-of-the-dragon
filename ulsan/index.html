@@ -246,16 +246,22 @@ T.roof=tex(cvs(256,256,(g,w,h)=>{g.fillStyle='#8f9192';g.fillRect(0,0,w,h);noise
 T.roofG=tex(cvs(128,128,(g,w,h)=>{g.fillStyle='#4f9a6c';g.fillRect(0,0,w,h);noise(g,w,h,1500,.15);}),true); // Seoul/Ulsan green waterproof rooftops
 // signboards: atlas of horizontal (512x96) and vertical (96x384) slots filled on demand
 const SG=document.createElement('canvas');SG.width=2048;SG.height=2048;const sg=SG.getContext('2d');const signTex=tex(SG);signTex.anisotropy=8;
-const SIGN={h:new Map(),v:new Map(),nh:0,nv:0};const SC=[['#d7263d','#fff'],['#1b4f9c','#fff'],['#0f7a4a','#fff'],['#ffffff','#1b2a49'],['#f2b705','#1d1d1d'],['#6a2c91','#fff'],['#ef6c00','#fff'],['#0b8a9f','#fff'],['#202020','#ffd34d']];
+/* slots are handed out to the blocks that use them and given back when a block unloads, so real shop names never overwrite each other */
+const SIGN={h:new Map(),v:new Map(),fH:new Set(),fV:new Set(),oH:[],oV:[],cur:null};for(let i=1;i<384;i++)SIGN.fH.add(i);for(let i=0;i<40;i++)SIGN.fV.add(i);const SC=[['#d7263d','#fff'],['#1b4f9c','#fff'],['#0f7a4a','#fff'],['#ffffff','#1b2a49'],['#f2b705','#1d1d1d'],['#6a2c91','#fff'],['#ef6c00','#fff'],['#0b8a9f','#fff'],['#202020','#ffd34d']];
 const GENERIC=['약국','의원','편의점','부동산','치킨','카페','PC방','노래방','국밥','안경','휴대폰','미용실','학원','김밥','세탁','정형외과','치과','한의원','은행','호프','분식','삼겹살','꽃집','제과','마트','교회','피아노','태권도','네일','헬스'];
 function signColor(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return SC[h%SC.length];}
-function signSlot(text,vert){const M=vert?SIGN.v:SIGN.h;if(M.has(text))return M.get(text);
-  let x,y,w,h;if(!vert){const i=SIGN.nh++%96;x=(i%4)*512;y=Math.floor(i/4)*64;w=512;h=60;}else{const i=SIGN.nv++%40;x=(i%20)*102;y=1536+Math.floor(i/20)*256;w=96;h=250;}  // h-slots fill rows 0..1535
-  const [bg,fg]=signColor(text);sg.fillStyle=bg;sg.fillRect(x,y,w,h);sg.fillStyle='rgba(255,255,255,.18)';sg.fillRect(x,y,w,h*.12);sg.strokeStyle='rgba(0,0,0,.35)';sg.lineWidth=3;sg.strokeRect(x+1.5,y+1.5,w-3,h-3);
+function signRect(i,vert){return vert?[(i%20)*102,1536+Math.floor(i/20)*256,96,250]:[(i%8)*256,Math.floor(i/8)*32,256,30];}
+const SIGN_BLANK=(()=>{const [x,y,w,h]=signRect(0,false);sg.fillStyle='#2c3e50';sg.fillRect(x,y,w,h);return {u0:x/2048,v0:1-(y+h)/2048,u1:(x+w)/2048,v1:1-y/2048,asp:w/h};})();
+function signRelease(list){for(const [vert,text] of list){const e=(vert?SIGN.v:SIGN.h).get(text);if(e&&--e.refs<=0){e.refs=0;(vert?SIGN.fV:SIGN.fH).add(e.i);}}}
+function signSlot(text,vert){const M=vert?SIGN.v:SIGN.h,F=vert?SIGN.fV:SIGN.fH,O=vert?SIGN.oV:SIGN.oH;let e=M.get(text);
+  if(e){if(e.refs===0)F.delete(e.i);e.refs++;if(SIGN.cur)SIGN.cur.push([vert,text]);return e.r;}
+  const i=F.values().next().value;if(i===undefined)return SIGN_BLANK;F.delete(i);if(O[i]!=null)M.delete(O[i]);O[i]=text;
+  const [x,y,w,h]=signRect(i,vert);
+  const [bg,fg]=signColor(text);sg.fillStyle=bg;sg.fillRect(x,y,w,h);sg.fillStyle='rgba(255,255,255,.18)';sg.fillRect(x,y,w,h*.12);sg.strokeStyle='rgba(0,0,0,.35)';sg.lineWidth=2;sg.strokeRect(x+1,y+1,w-2,h-2);
   sg.fillStyle=fg;sg.textAlign='center';sg.textBaseline='middle';
-  if(!vert){let fs=44;sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;while(sg.measureText(text).width>w-30&&fs>16){fs-=2;sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;}sg.fillText(text,x+w/2,y+h/2+2);}
-  else{const ch=[...text].slice(0,6);const fs=Math.min(40,(h-16)/ch.length);sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;ch.forEach((c,i)=>sg.fillText(c,x+w/2,y+10+fs*(i+.5)));}
-  signTex.needsUpdate=true;const r={u0:x/2048,v0:1-(y+h)/2048,u1:(x+w)/2048,v1:1-y/2048,asp:w/h};M.set(text,r);return r;}
+  if(!vert){let fs=23;sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;while(sg.measureText(text).width>w-14&&fs>10){fs-=1;sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;}sg.fillText(text,x+w/2,y+h/2+1);}
+  else{const ch=[...text].slice(0,6);const fs=Math.min(40,(h-16)/ch.length);sg.font=`900 ${fs}px "Noto Sans KR",sans-serif`;ch.forEach((c,i2)=>sg.fillText(c,x+w/2,y+10+fs*(i2+.5)));}
+  signTex.needsUpdate=true;const r={u0:x/2048,v0:1-(y+h)/2048,u1:(x+w)/2048,v1:1-y/2048,asp:w/h};M.set(text,{i,refs:1,r});if(SIGN.cur)SIGN.cur.push([vert,text]);return r;}
 
 /* ================= materials ================= */
 const MAT={
@@ -379,7 +385,8 @@ function updSignals(){const t=performance.now()/1000,blink=Math.floor(t*2)%2;
     for(const k in S.L)if(S.L[k].instanceColor)S.L[k].instanceColor.needsUpdate=true;}}
 
 function roadCol(c){return c<=1?0:c;}
-function buildTile(key,d){
+function buildTile(key,d){SIGN.cur=[];try{const B=buildTile0(key,d);B.signs=SIGN.cur;return B;}finally{SIGN.cur=null;}}
+function buildTile0(key,d){
   infill(d,key);const g=new THREE.Group();g.userData.key=key;const N=d.n;
   const jx=d.x.map(([x,z,c])=>({x,z,r:c<=2?11:c<=4?8.5:6}));const nearJ=(x,z,pad)=>{for(const j of jx){const dx=x-j.x,dz=z-j.z;if(dx*dx+dz*dz<(j.r+pad)*(j.r+pad))return j;}return null;};
   // ---- areas
@@ -526,7 +533,7 @@ function buildTile(key,d){
     for(const sd of [1,-1]){const ex=px+nx*sd*(rr.w/2+1.1),ez=pz+nz*sd*(rr.w/2+1.1),hl=CW/2;TA.quad([ex-ux*hl-nx*.4,.07,ez-uz*hl-nz*.4],[ex+ux*hl-nx*.4,.07,ez+uz*hl-nz*.4],[ex+ux*hl+nx*.4,.07,ez+uz*hl+nz*.4],[ex-ux*hl+nx*.4,.07,ez-uz*hl+nz*.4],[0,1,0],[[0,0],[3,0],[3,1],[0,1]]);}});
   // ---- buildings
   const FB=FAC.map(()=>new GB()),SL=new GB(),CN=new GB(),SH=new GB(),RF=new GB(),RG=new GB(),SN=new GB(),TR=new GB(),TL=new GB();const colls=[];
-  const pois=d.s.map(([ni,k,x,z])=>({t:N[ni],k,x,z}));
+  const pois=d.s.map(([ni,k,x,z,fl])=>({t:N[ni],k,x,z,f:fl==null?1:fl}));
   let BS=null;const BGS=[...FB,SL,CN,SH,RF,RG,SN,TR,TL];
   const bFlush=()=>{if(!BS)return;BGS.forEach((G,gi)=>{const P=G.p;for(let i=BS.len[gi]+1;i<P.length;i+=3)P[i]=P[i]<=.011?BS.base-1.5:P[i]+BS.base;});BS=null;};
   for(let bi=0;bi<d.b.length;bi++){const [h,kind,ni,f,hf]=d.b[bi];if(ni>=0&&N[ni]==='공업탑')continue;let p=pts(f);if(p.length<3)continue;{let cx=0,cz=0;for(const q of p){cx+=q[0];cz+=q[1];}cx/=p.length;cz/=p.length;if(SIGHT_CLEAR.some(([x,z,r])=>Math.hypot(cx-x,cz-z)<r))continue;}   /* drawn as a monument below */if(area2(p)<0)p.reverse();
@@ -567,7 +574,7 @@ function buildTile(key,d){
     if(h>9&&A2>150&&rnd()<.7){const cx=(x0+x1)/2,cz=(z0+z1)/2,bw=1.5+rnd()*2.5,bd=1.5+rnd()*2,bh=1.2+rnd()*1.6;if(inPoly(cx,cz,p))for(const [sx,sz] of [[-1,-1],[1,1],[-1,1],[1,-1]]){const a=[cx+sx*bw/2,cz+sz*bd/2];}
       if(inPoly(cx,cz,p)){const q=[[cx-bw/2,cz-bd/2],[cx+bw/2,cz-bd/2],[cx+bw/2,cz+bd/2],[cx-bw/2,cz+bd/2]];for(let i=0;i<4;i++){const a=q[i],c=q[(i+1)%4],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);RF.quad([a[0],h,a[1]],[c[0],h,c[1]],[c[0],h+bh,c[1]],[a[0],h+bh,a[1]],[dz/L,0,-dx/L],[[0,0],[L/4,0],[L/4,.3],[0,.3]]);}fillPoly(RF,q,h+bh,.2);}}
     // signboards on the sides that face a road
-    if(shopLvl||kind===0&&h>=6&&A2>60){const near=pois.filter(q=>q.x>x0-14&&q.x<x1+14&&q.z>z0-14&&q.z<z1+14);
+    if(shopLvl||kind===0&&h>=6&&A2>60){const inBB=q=>q.x>x0-14&&q.x<x1+14&&q.z>z0-14&&q.z<z1+14,near=pois.filter(q=>q.f<=1&&inBB(q)),upper=pois.filter(q=>q.f>=2&&q.f*3.3<h&&inBB(q)&&inPoly(q.x,q.z,p));
       streetSide.sort((s1,s2)=>s2.L-s1.L);let used=0;
       for(const s of streetSide.slice(0,2)){const mx=(s.a[0]+s.c[0])/2+s.n[0]*6,mz=(s.a[1]+s.c[1])/2+s.n[2]*6;if(hitTile(d,mx,mz))continue;
         const nSign=Math.max(1,Math.min(4,Math.floor(s.L/7)));
@@ -578,7 +585,12 @@ function buildTile(key,d){
         // vertical signs stacked on the corners of taller shop buildings
         if(h>=11&&rnd()<.75){const txt=near[used]?near[used].t:GENERIC[Math.floor(rnd()*GENERIC.length)];used++;const sl=signSlot([...txt].slice(0,5).join(''),true),sw=1.1,sh2=Math.min(h-shopLvl-1.5,sw/sl.asp),cx=s.a[0]+s.dx*.9+s.n[0]*.7,cz=s.a[1]+s.dz*.9+s.n[2]*.7,y1=Math.min(h-.6,shopLvl+1+sh2);
           for(const nn of [[s.dx,0,s.dz],[-s.dx,0,-s.dz]]){const q0=[cx-nn[0]*0+s.n[0]*-.5,y1-sh2,cz+s.n[2]*-.5],q1=[cx+s.n[0]*.5,y1-sh2,cz+s.n[2]*.5];const fl=nn[0]===s.dx;
-            signQ(SN,cx+nn[0]*.03,y1-sh2,cz+nn[2]*.03,nn,1,sh2,sl);}}}}
+            signQ(SN,cx+nn[0]*.03,y1-sh2,cz+nn[2]*.03,nn,1,sh2,sl);}}}
+      /* upper floors: Korean shop buildings carry a sign band for each floor's businesses (학원, 병원, 카페 ...) */
+      if(upper.length&&streetSide.length){const s=streetSide[0],byF=new Map();for(const q of upper){if(!byF.has(q.f))byF.set(q.f,[]);byF.get(q.f).push(q.t);}
+        for(const [fl,names] of [...byF].sort((a,b)=>a[0]-b[0]).slice(0,6)){const n=Math.max(1,Math.min(names.length,Math.floor(s.L/5)));
+          for(let k=0;k<n;k++){const txt=names[k].length>12?names[k].slice(0,12):names[k],sl=signSlot(txt,false),sw=Math.min(s.L/n-.5,Math.max(2.6,Math.min(8,txt.length*.95+1.2))),sh2=Math.min(1.1,sw/sl.asp*.9),
+            cx=s.a[0]+s.dx*(s.L*(k+.5)/n)+s.n[0]*.13,cz=s.a[1]+s.dz*(s.L*(k+.5)/n)+s.n[2]*.13,yy=(fl-1)*3.3+(shopLvl||3.6)+.35;signQ(SN,cx,yy,cz,s.n,sw,sh2,sl);}}}}
     // apartments get their block number painted near the top (101동 ...)
     if(kind===4&&h>25&&streetSide.length){const s=streetSide[0],num=(101+bi%30)+'',sl=signSlot(num,false);const sw=7,sh2=sw/sl.asp,cx=(s.a[0]+s.c[0])/2+s.n[0]*.06,cz=(s.a[1]+s.c[1])/2+s.n[2]*.06,yy=h-1.2;
       signQ(SN,cx,yy-sh2,cz,s.n,sw,sh2,sl);}
@@ -670,7 +682,7 @@ function infill(d,key){prepRoads(d);if(d._inf||d.g)return;d._inf=1;const [tx,tz]
   for(const a of add)d.b.push(a.b);}
 function hitTile(d,x,z){if(!d._bb){d._bb=d.b.map(b=>{const p=pts(b[3]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}return {p,h:b[4]&&b[4].map(pts),x0,x1,z0,z1};});}
   for(const b of d._bb){if(x<b.x0||x>b.x1||z<b.z0||z>b.z1)continue;if(inB(x,z,b))return true;}return false;}
-function dropTile(k){const t=TILES.get(k);if(!t||!t.built)return;HOLES_DIRTY=true;scene.remove(t.built.g);t.built.g.traverse(o=>{if(o.geometry&&!o.isInstancedMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose&&o.dispose();});
+function dropTile(k){const t=TILES.get(k);if(!t||!t.built)return;if(t.built.signs)signRelease(t.built.signs);HOLES_DIRTY=true;scene.remove(t.built.g);t.built.g.traverse(o=>{if(o.geometry&&!o.isInstancedMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose&&o.dispose();});
   t.built.colls.forEach(collDel);for(const r of t.built.runs){const i=ROADS.indexOf(r);if(i>=0)ROADS.splice(i,1);}t.built=null;}
 const TSET=new Set();let loading=0;
 function streamTiles(force){if(!IDX)return;const TS=IDX.T,px=focus().x,pz=focus().z,R=VIEW_R;const want=[];
