@@ -305,15 +305,16 @@ const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const TUNK=new Map();function tunMountain(info){const k=info[0]+','+info[1]+','+info[2]+','+info[3];let v=TUNK.get(k);if(v==null){let m=0;const H0=terr(info[0],info[1]),H1=terr(info[2],info[3]);for(let i=1;i<10;i++){const u=i/10;m=Math.max(m,terr(info[0]+(info[2]-info[0])*u,info[1]+(info[3]-info[1])*u)-(H0+(H1-H0)*u));}v=m>12;TUNK.set(k,v);}return v;}
 /* how far a road near a 지하차도 portal is sunk: 6.8 m at the portal, back to the surface 110 m out */
 function rampDepth(pts,x,z){let d=0;for(const P of pts){const vx=x-P[0],vz=z-P[1],t=vx*P[2]+vz*P[3],lat=Math.abs(vx*P[3]-vz*P[2]);if(lat>P[4]/2+4||t>115||t<-8)continue;d=Math.max(d,6.8*(1-sm01(t/110)));}return d;}
-function deckAt(info,layer,sw,x,z,dp){const [ax,az,bx,bz,L]=info,u=Math.max(0,Math.min(1,sw/Math.max(1,L))),ea=!dp&&info[7],eb=!dp&&info[8],H0=ea?deckAt(ea,ea[6],ea[5],ax,az,1):terr(ax,az),H1=eb?deckAt(eb,eb[6],eb[5],bx,bz,1):terr(bx,bz),Rr=Math.min(200,L*.35);
+function deckAt(info,layer,sw,x,z,dp){const [ax,az,bx,bz,L]=info,u=Math.max(0,Math.min(1,sw/Math.max(1,L))),ea=!dp&&info[7],eb=!dp&&info[8],H0=ea?deckAt(ea,ea[6],ea[5],ax,az,1):terr(ax,az),H1=eb?deckAt(eb,eb[6],eb[5],bx,bz,1):terr(bx,bz),Rr=L>2500?1000:Math.min(200,L*.35);
   if(layer<0){const lin=H0+(H1-H0)*u;if(!tunMountain(info))return lin-6.8;   /* 지하차도: full depth inside, the approach roads ramp down to it */
     const D=Math.max(0,6.8-(terr(x,z)-lin))*sm01(sw/30)*sm01((L-sw)/30);return lin-D;}   /* mountain tunnel: straight between its portals, open cut only where the hill is thin */
   const 
-  C=L<35?.5:Math.min(6.5*layer,.053*Rr);   /* grade stays under ~8 % */return Math.max(H0+(H1-H0)*u+C*(ea?1:sm01(sw/Rr))*(eb?1:sm01((L-sw)/Rr)),terr(x,z)+.4*sm01(sw/25)*sm01((L-sw)/25));}   /* the ends sit flush on the road they continue */
+  C=L>2500?58:L<35?.5:Math.min(6.5*layer,.053*Rr);   /* grade stays under ~8 % */return Math.max(H0+(H1-H0)*u+C*(ea?1:sm01(sw/Rr))*(eb?1:sm01((L-sw)/Rr)),terr(x,z)+.4*sm01(sw/25)*sm01((L-sw)/25));}   /* the ends sit flush on the road they continue */
 function polyS(p,x,z){let best=1e18,bs=0,s0=0,px=p[0][0],pz=p[0][1];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1e-6,t=Math.max(0,Math.min(L,((x-a[0])*dx+(z-a[1])*dz)/L)),ex=a[0]+dx/L*t-x,ez=a[1]+dz/L*t-z,d=ex*ex+ez*ez;
   if(d<best){best=d;bs=s0+t;px=a[0]+dx/L*t;pz=a[1]+dz/L*t;}s0+=L;}return {s:bs,d:Math.sqrt(best),x:px,z:pz};}
 /* height under a car/walker: a bridge deck when we are on it (continuous with where we were), otherwise the ground */
-function surfY(x,z,prev){let y=terr(x,z);if(prev==null)return y;let best=null;for(const r of ROADS){if(!r.deck)continue;const q=polyS(r.p,x,z);if(q.d>r.w/2+.6)continue;const dy=r.deck(q.s,q.x,q.z);if(Math.abs(dy-prev)<2.2&&(best==null||Math.abs(dy-prev)<Math.abs(best-prev)))best=dy;}return best!=null?best:y;}
+const SIGHT_DECKS=[];   /* walkable landmark decks (출렁다리) */
+function surfY(x,z,prev){let y=terr(x,z);if(prev==null)return y;let best=null;for(const r of SIGHT_DECKS.length?ROADS.concat(SIGHT_DECKS):ROADS){if(!r.deck)continue;const q=polyS(r.p,x,z);if(q.d>r.w/2+.6)continue;const dy=r.deck(q.s,q.x,q.z);if(Math.abs(dy-prev)<2.2&&(best==null||Math.abs(dy-prev)<Math.abs(best-prev)))best=dy;}return best!=null?best:y;}
 class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=null;}
   col(){if(!this.c)this.c=[];return this.c;}
   quad(a,b,c,d,n,uv,cl){if(facing(a,b,c,n)<0){[b,d]=[d,b];uv=[uv[0],uv[3],uv[2],uv[1]];}  /* wind every face so its front looks along its normal */
@@ -438,7 +439,7 @@ function buildTile(key,d){
     for(let it=0;it<3;it++)for(let i=1;i<sh.length-1;i++)for(const k of [0,1]){const m=(sh[i-1][k]+sh[i+1][k])/2;if(Math.abs(m)>Math.abs(sh[i][k]))sh[i][k]=m;}   /* ease into the offset */
     return o.map((q,i)=>[q[0]+sh[i][0],q[1]+sh[i][1]]);};
   const overX=(x,z,ux,uz)=>{for(const [ax,az,sx,sz,L,h] of XS){if(Math.abs(sx*ux+sz*uz)>.75)continue;const vx=x-ax,vz=z-az,t=vx*sx+vz*sz;if(t<-h||t>L+h)continue;if(Math.abs(vx*sz-vz*sx)<h+4)return true;}return false;};
-  for(const r of d.r){endBridge();const [w,cls,lanes,ow,layer,ni,f]=r;let p=pts(f);if(p.length<2)continue;
+  for(const r of d.r){endBridge();const [w,cls,lanes,ow,layer,ni,f]=r;let p=pts(f);if(p.length<2)continue;if(ni>=0&&N[ni]==='출렁다리'&&Math.abs(f[0]-11560)<200)continue;
     /* only the road that carries on from the 지하차도 mouth ramps down; side roads running alongside (frontage lanes) stay at street level */
     const isRamp=!layer&&cls<=8&&PT.length>0&&[0,p.length-1].some(i=>{const q=p[i],o=p[i?i-1:1],dx=o[0]-q[0],dz=o[1]-q[1],L=Math.hypot(dx,dz)||1;   /* an END of the road sits at the mouth (or on its line further out) and the road heads away from it */
       return PT.some(P=>{const vx=q[0]-P[0],vz=q[1]-P[1],t=vx*P[2]+vz*P[3],lat=Math.abs(vx*P[3]-vz*P[2]);return t>-3&&t<110&&lat<Math.max(2.5,P[4]*.3)&&(dx*P[2]+dz*P[3])/L>.85;});});
@@ -673,7 +674,7 @@ function buildBig(){const A=new GB(),Wt=new GB();const AC={park:rgb(0x7fae62),wo
   for(const m of [A.mesh(MAT.area,1),Wt.mesh(MAT.water,1)])if(m){m.updateMatrix();scene.add(m);}}
 // endless paver ground that follows the camera
 const GROUND={N:150,S:2700,cx:1e9,cz:1e9};const ground=(()=>{const g=new THREE.PlaneGeometry(GROUND.S,GROUND.S,GROUND.N,GROUND.N);g.rotateX(-Math.PI/2);
-  const n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute('pave',new THREE.Float32BufferAttribute(new Float32Array(n).fill(1),1));
+  const n=g.attributes.position.count;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*3).fill(1),3));g.setAttribute('pave',new THREE.Float32BufferAttribute(new Float32Array(n).fill(1),1));g.setAttribute('gk',new THREE.Float32BufferAttribute(new Float32Array(n),1));
   const m=new THREE.Mesh(g,MAT.ground);m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m;})();
 /* sea, rivers and lakes: one surface on the same grid as the ground, at sea level / the river's water level; on land its
    vertices sit under the ground, so the shore is where the water meets the bank */
@@ -696,9 +697,13 @@ function drawHoles(){HOLES_DIRTY=false;const g=HOLE.cv.getContext('2d'),k=2048/H
     g.lineWidth=Math.max(.8,r.w-2.4)*k;g.beginPath();r.p.forEach((q,i)=>{const X=(q[0]-HOLE.cx)*k+1024,Y=(q[1]-HOLE.cz)*k+1024;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();}}
   HOLE.tex.needsUpdate=true;if(HOLE.u)HOLE.u.value.set(HOLE.cx,HOLE.cz);}
 MAT.ground.vertexColors=true;MAT.ground.fog=false;MAT.ground.polygonOffset=true;MAT.ground.polygonOffsetFactor=2;MAT.ground.polygonOffsetUnits=4;MAT.ground.onBeforeCompile=sh=>{sh.uniforms.holeMap={value:HOLE.tex};sh.uniforms.holeO={value:new THREE.Vector2(HOLE.cx,HOLE.cz)};HOLE.u=sh.uniforms.holeO;sh.uniforms.holeS={value:HOLE.S};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float pave;\nvarying float vPave;\nvarying vec3 vWP;').replace('#include <uv_vertex>','#include <uv_vertex>\nvPave=pave;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float pave;\nattribute float gk;\nvarying float vPave;\nvarying float vGk;\nvarying vec3 vWP;').replace('#include <uv_vertex>','#include <uv_vertex>\nvPave=pave;vGk=gk;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
   hazeShader(sh);sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D holeMap;uniform vec2 holeO;uniform float holeS;\nvoid main() {\nvec2 huv=(vWP.xz-holeO)/holeS+.5;if(huv.x>0.&&huv.x<1.&&huv.y>0.&&huv.y<1.&&texture2D(holeMap,huv).r>.5)discard;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPave;').replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 texelColor=mapTexelToLinear(texture2D(map,vUv));diffuseColor*=mix(vec4(1.0),texelColor,vPave);\n#endif');};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPave;\nvarying float vGk;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}').replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 texelColor=mapTexelToLinear(texture2D(map,vUv));diffuseColor*=mix(vec4(1.0),texelColor,vPave);\n#endif\n'+
+    /* 모래사장: fine grains and soft wind ripples; 몽돌해변: rounded grey pebbles */
+    'if(vGk>.3){vec2 q=vWP.xz;float rip=.5+.5*sin(q.x*1.7+sin(q.y*.35)*2.5+q.y*.6);float gr=gh(floor(q*14.));vec3 sand=vec3(.80,.70,.50)*(.9+.07*rip+.08*(gr-.5));'+
+    'vec2 c=q*2.6;vec2 ci=floor(c);vec2 f=fract(c)-.5+(vec2(gh(ci),gh(ci+7.3))-.5)*.25;float d=length(f*vec2(1.,1.25));float r=gh(ci+3.1);vec3 peb=mix(vec3(.30,.31,.32),vec3(.66,.65,.62),r)*(1.05-d*.6);peb=mix(peb,vec3(.16,.16,.17),smoothstep(.40,.50,d));'+
+    'vec3 gc=mix(sand,peb,smoothstep(1.4,1.6,vGk));diffuseColor.rgb=mix(diffuseColor.rgb,gc,smoothstep(.3,.7,vGk));}');};
 const HAZE=new THREE.Color(0xc9dbea);
 /* long-range haze for the ground, water and the far terrain: replaces the short scene fog so mountains stay visible */
 function hazeShader(sh,hole){sh.uniforms.hazeC={value:HAZE};if(!/varying vec3 vWP;/.test(sh.vertexShader))sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -717,12 +722,13 @@ function buildFar(){if(!THM)return;const B=IDX.box,st=300,nx=Math.ceil((B[2]-B[0
   farScene.add(new THREE.HemisphereLight(0xdfe9f5,0x6b6455,.75));const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(-.5,1,.4);farScene.add(dl);FAR.m=m;}
 const LCOL=[null,[.36,.55,.68],[.3,.46,.26],[.45,.6,.34],[.62,.65,.45],[.84,.79,.62],[.76,.74,.71],[.5,.46,.36]];
 function groundUpdate(F,force){const st=60,cx=Math.round(F.x/st)*st,cz=Math.round(F.z/st)*st;if(!force&&cx===GROUND.cx&&cz===GROUND.cz)return;GROUND.cx=cx;GROUND.cz=cz;
-  const g=ground.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,K=g.attributes.pave,N=GROUND.N+1,h=GROUND.S/2,sp=GROUND.S/GROUND.N,WP=water.geometry.attributes.position,WU=water.geometry.attributes.uv;
+  const g=ground.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,K=g.attributes.pave,GK=g.attributes.gk,N=GROUND.N+1,h=GROUND.S/2,sp=GROUND.S/GROUND.N,WP=water.geometry.attributes.position,WU=water.geometry.attributes.uv;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=cx-h+i*sp,z=cz-h+j*sp;P.setXYZ(k,x-cx,terrB(x,z)-.04,z-cz);U.setXY(k,x/4,-z/4);
     let lc=0;if(TLC){const gi=Math.round((x-THI.x0)/THI.step),gj=Math.round((z-THI.z0)/THI.step);if(gi>=0&&gj>=0&&gi<THI.w&&gj<THI.h){lc=TLC[gj*THI.w+gi];if(TWT[gj*THI.w+gi])lc=7;}}
-    const wl=waterAt(x,z);WP.setXYZ(k,x-cx,wl!=null?wl:terrB(x,z)-60,z-cz);WU.setXY(k,x/14,-z/14);
+    let wl=waterAt(x,z);if(wl==null&&TWT){const st=THI.step;for(const [a,b] of [[st,0],[-st,0],[0,st],[0,-st],[st,st],[-st,st],[st,-st],[-st,-st]]){const w2=waterAt(x+a,z+b);if(w2!=null)wl=wl==null?w2-.3:Math.min(wl,w2-.3);}}   /* the surface stays flat out to the shore (under the bank), no slanted wall of water */
+    WP.setXYZ(k,x-cx,wl!=null?wl:terrB(x,z)-60,z-cz);GK.setX(k,lc===5?(Math.hypot(x-11500,z+9850)<1300?2:1):0);WU.setXY(k,x/14,-z/14);
     const c=LCOL[lc];if(c){C.setXYZ(k,c[0],c[1],c[2]);K.setX(k,0);}else{C.setXYZ(k,1,1,1);K.setX(k,1);}}
-  P.needsUpdate=U.needsUpdate=C.needsUpdate=K.needsUpdate=true;g.computeVertexNormals();ground.position.set(cx,0,cz);
+  P.needsUpdate=U.needsUpdate=C.needsUpdate=K.needsUpdate=GK.needsUpdate=true;g.computeVertexNormals();ground.position.set(cx,0,cz);
   HOLES_DIRTY=true;WP.needsUpdate=WU.needsUpdate=true;water.geometry.computeBoundingSphere();water.position.set(cx,0,cz);water.visible=!!TWT;}
 
 /* ================= vehicles ================= */
@@ -981,7 +987,7 @@ function buildTower(){const T=new THREE.Group(),cx=-356,cz=793,b=terr(cx,cz),whi
   T.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(T);}
 const BAMBOO={stalk:(()=>{const g=new THREE.CylinderGeometry(.06,.08,10,5);g.translate(0,5,0);return g;})(),leaf:new THREE.IcosahedronGeometry(1.3,0),sm:new THREE.MeshStandardMaterial({color:0x6f8f3a,roughness:.6}),lm:new THREE.MeshStandardMaterial({color:0x4f7d32,roughness:.85,flatShading:true})};
 /* ================= 명소 · 명물 (each drawn at its real place; the plain map building that stood for it is left out) ================= */
-const SIGHT_CLEAR=[[4486,19936,12],[4450,20022,6],[11917,5153,9],[10835,6770,7],[-358,-1549,27]];
+const SIGHT_CLEAR=[[8589,4163,20],[4486,19936,12],[4450,20022,6],[11917,5153,9],[10835,6770,7],[-358,-1549,27]];
 const BEAM=[];
 function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})),add=(geo,mat,x,y,z,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=m.receiveShadow=true;S.add(m);return m;},
     block=(x,z,hw,hd,ht)=>{const b={p:[[x-hw,z-hd],[x+hw,z-hd],[x+hw,z+hd],[x-hw,z+hd]],h:null,ht,x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd};collAdd(b);};
@@ -1034,8 +1040,57 @@ function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandard
     put(new THREE.BoxGeometry(1.9,.5,.04),M(0xb81219),0,sy+.3,sz+.06);
     block(x,z,Wd/2,Dp/2,b+Hb+2.3);}
   /* 울기등대 (white octagon) and 슬도등대 */
-  lighthouse(11917,5153,22,2.4,1.7,0xf4f2ec,0x2d3238,8);
-  lighthouse(10835,6770,9,1.5,1.1,0xf6f6f2,0x2d3238,16,[.25,.6]);
+  /* 울기등대: 24 m white octagonal 'candlestick' (1987) and the little 6 m 1906 tower kept beside it */
+  {const x=11917,z=5153,b=terr(x,z),wh=M(0xf5f4ef,{roughness:.5}),dark=M(0x2d3238),G=new THREE.Group();G.position.set(x,b,z);S.add(G);
+    const put=(geo,mat,px,py,pz,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);if(ry!=null)m.rotation.y=ry;m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+    put(new THREE.CylinderGeometry(4.2,4.6,1.2,8),M(0xd7d3ca),0,.6,0,Math.PI/8);put(new THREE.CylinderGeometry(2.6,3.6,3,8),wh,0,2.7,0,Math.PI/8);
+    put(new THREE.CylinderGeometry(1.5,2.1,17,8),wh,0,12.7,0,Math.PI/8);for(const hy of [6,10,14,18])put(new THREE.BoxGeometry(.5,.9,.1),dark,0,hy,(2.1-(hy-4.2)/17*.6)*.93);
+    put(new THREE.CylinderGeometry(3,1.6,1.6,8),wh,0,22,0,Math.PI/8);put(new THREE.CylinderGeometry(3,3,.25,8),wh,0,22.9,0,Math.PI/8);
+    for(let k=0;k<24;k++){const a=k/24*Math.PI*2;put(new THREE.BoxGeometry(.05,1,.05),dark,Math.sin(a)*2.9,23.5,Math.cos(a)*2.9);}put(new THREE.TorusGeometry(2.9,.04,4,32),dark,0,24,0).rotation.x=Math.PI/2;
+    put(new THREE.CylinderGeometry(1.3,1.3,2,8),new THREE.MeshStandardMaterial({color:0x26323a,emissive:0xffd070,emissiveIntensity:.35,roughness:.15,metalness:.4}),0,24,0,Math.PI/8);
+    put(new THREE.CylinderGeometry(.3,1.6,1.3,8),M(0xa8231d),0,25.65,0,Math.PI/8);put(new THREE.ConeGeometry(.12,1.2,6),dark,0,26.9,0);
+    /* 구등탑 (1906): small white octagon with a domed lantern */
+    const ox=-26,oz=24;put(new THREE.CylinderGeometry(1.3,1.6,5,8),wh,ox,2.5,oz,Math.PI/8);put(new THREE.CylinderGeometry(1.7,1.7,.2,8),wh,ox,5.1,oz,Math.PI/8);
+    put(new THREE.CylinderGeometry(.9,.9,1.2,8),new THREE.MeshStandardMaterial({color:0x26323a,roughness:.2,metalness:.4}),ox,5.8,oz);put(new THREE.SphereGeometry(.95,12,6,0,Math.PI*2,0,Math.PI/2),M(0x2d3238),ox,6.4,oz);
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(4,60,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
+    beam.geometry.translate(0,-30,0);beam.geometry.rotateZ(Math.PI/2);const bp=new THREE.Group();bp.position.set(x,b+24,z);bp.add(beam);S.add(bp);BEAM.push(bp);block(x,z,3,3,b+26);block(x+ox,z+oz,1.6,1.6,b+7);}
+  /* 슬도: white round 10.8 m lighthouse, and the 11 m whale standing on its tail with her calf on her back */
+  lighthouse(10835,6770,9.8,1.5,1.15,0xf6f6f2,0x2d3238,16);
+  {const x=10812,z=6752,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=.8;S.add(G);const sk=M(0x55636e,{roughness:.45,metalness:.25}),sp=new THREE.SphereGeometry(1,24,16);
+    const put=(geo,mat,px,py,pz,sx,sy,sz,rx,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.scale.set(sx,sy,sz);m.rotation.set(rx||0,0,rz||0);m.castShadow=true;G.add(m);return m;};
+    put(new THREE.CylinderGeometry(2.6,2.8,.6,20),M(0x9a958b),0,.3,0,1,1,1);
+    put(sp,sk,0,6.4,0,1.7,5.2,1.9,0,.12);put(new THREE.CylinderGeometry(.9,.35,1.8,14),sk,-.15,1.3,0,1,1,1);for(const sd of [1,-1])put(sp,sk,sd*1.2,.75,0,1.3,.18,.75,0,sd*.35);
+    for(const sd of [1,-1])put(sp,sk,sd*1.5,7,.3,.35,1.6,.18,0,sd*-.7);put(sp,sk,.9,8.2,1.4,.8,2,.85,-.5,.15);
+    for(const sd of [1,-1])put(new THREE.SphereGeometry(.13,8,6),M(0x111111),sd*.8,10.2,1.45,1,1,1);block(x,z,2.4,2.4,b+12);}
+  /* 울산대교: two tall towers, main cables and hangers over the main span (1150 m) */
+  {const info=[5542.5,3138.5,8396.9,2972.6,3001.0],A=[5545.8,3129],B=[8407.7,2944.8],L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,nx=-uz,nz=ux;
+    const at=u=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u],dk=u=>{const q=at(u),sw=Math.hypot(q[0]-info[0],q[1]-info[1]);return deckAt(info,2,sw,q[0],q[1]);};
+    const uc=.588,du=575/L,T0=uc-du,T1=uc+du,TH=dk(uc)+140,gray=M(0xdfe2e4,{roughness:.55}),cab=M(0x8d939a,{roughness:.4,metalness:.6}),off=13;
+    for(const u of [T0,T1]){const q=at(u),gb=Math.min(terrB(q[0],q[1]),0)-2;for(const sd of [1,-1]){const lx=q[0]+nx*off*sd,lz=q[1]+nz*off*sd,h=TH-gb;add(new THREE.BoxGeometry(5,h,6),gray,lx,gb+h/2,lz,-Math.atan2(uz,ux));}
+      for(const hy of [dk(u)-4,TH-3,(TH+dk(u))/2+20])add(new THREE.BoxGeometry(5,4,2*off),gray,q[0],hy,q[1],-Math.atan2(uz,ux)+Math.PI/2);}
+    for(const sd of [1,-1]){const pts=[];const ys=[];
+      for(let k=0;k<=40;k++){const u=T0-.13+(T1-T0+.26)*k/40,q=at(u);let y;if(u<T0){const t=(T0-u)/.13;y=TH-(TH-dk(u)-2)*t;}else if(u>T1){const t=(u-T1)/.13;y=TH-(TH-dk(u)-2)*t;}else{const t=(u-T0)/(T1-T0);y=dk(u)+4+(TH-dk(u)-4)*Math.pow(2*t-1,2);}
+        pts.push(new THREE.Vector3(q[0]+nx*off*sd,y,q[1]+nz*off*sd));if(u>T0&&u<T1)ys.push([q,y,u]);}
+      S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,.6,6,false),cab));
+      for(let k=1;k<48;k++){const u=T0+(T1-T0)*k/48,q=at(u),t=k/48,y=dk(u)+4+(TH-dk(u)-4)*Math.pow(2*t-1,2),d0=dk(u);if(y-d0<1.5)continue;const m=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,y-d0,4),cab);m.position.set(q[0]+nx*off*sd,(y+d0)/2,q[1]+nz*off*sd);S.add(m);}}}
+  /* 울산대교 전망대: a 63 m white sail / grey-whale fin with a glass lookout near the top */
+  {const x=8589,z=4163,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=-.5;S.add(G);
+    const put=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+    const glass=new THREE.MeshStandardMaterial({color:0x5d8fb0,roughness:.1,metalness:.6});
+    put(new THREE.BoxGeometry(34,8,22),glass,0,4,0);put(new THREE.BoxGeometry(35,.6,23),M(0xf2f2ee),0,8.3,0);
+    const sh=new THREE.Shape();sh.moveTo(-9,0);sh.quadraticCurveTo(-11,30,-3,63);sh.quadraticCurveTo(4,52,9,34);sh.quadraticCurveTo(10,14,7,0);sh.closePath();
+    const sail=new THREE.ExtrudeGeometry(sh,{depth:6,bevelEnabled:true,bevelSize:.8,bevelThickness:.8,bevelSegments:2,curveSegments:24});sail.translate(0,0,-3);put(sail,M(0xf6f6f2,{roughness:.45}),0,8.5,0);
+    put(new THREE.CylinderGeometry(8,7,7,20),glass,1,49,0);put(new THREE.CylinderGeometry(8.6,8.6,.5,20),M(0xf2f2ee),1,52.8,0);put(new THREE.CylinderGeometry(7.2,7.2,.5,20),M(0xf2f2ee),1,45.3,0);
+    block(x,z,13,13,b+64);}
+  /* 대왕암 출렁다리: one 300 m span between two steel towers, sagging main cables and a narrow deck */
+  {const A=[11632,4984],B=[11486,5102],hA=terr(A[0],A[1]),hB=terr(B[0],B[1]),L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,nx=-uz,nz=ux,st=M(0xd9dcdf,{roughness:.45,metalness:.5}),cab=M(0x6b7178,{metalness:.6,roughness:.4});
+    const dy=t=>hA+(hB-hA)*t+1.2-4*Math.sin(Math.PI*t);
+    SIGHT_DECKS.push({p:[A,B],w:1.8,deck:(sw)=>dy(Math.max(0,Math.min(1,sw/L)))+.13});
+    for(let k=0;k<60;k++){const t=(k+.5)/60,x=A[0]+(B[0]-A[0])*t,z=A[1]+(B[1]-A[1])*t;add(new THREE.BoxGeometry(1.8,.25,L/60+.05),M(0x8b8f93),x,dy(t),z,Math.atan2(ux,uz));}
+    for(const [P,h,dir] of [[A,hA,1],[B,hB,-1]]){for(const sd of [1,-1])add(new THREE.CylinderGeometry(.35,.5,16,8),st,P[0]+nx*1.6*sd,h+8,P[1]+nz*1.6*sd);add(new THREE.BoxGeometry(4,.8,.8),st,P[0],h+15.5,P[1],Math.atan2(ux,uz)+Math.PI/2);}
+    for(const sd of [1,-1]){const pts=[];for(let k=0;k<=30;k++){const t=k/30;pts.push(new THREE.Vector3(A[0]+(B[0]-A[0])*t+nx*1.6*sd,hA+(hB-hA)*t+15.5-(14-1.4)*Math.sin(Math.PI*t)*(1-.0)+(dy(t)-(hA+(hB-hA)*t+1.2)),A[1]+(B[1]-A[1])*t+nz*1.6*sd));}
+      S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,.12,5,false),cab));
+      const hand=[];for(let k=0;k<=30;k++){const t=k/30;hand.push(new THREE.Vector3(A[0]+(B[0]-A[0])*t+nx*.9*sd,dy(t)+1.1,A[1]+(B[1]-A[1])*t+nz*.9*sd));}S.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hand),90,.05,4,false),cab));}}
   /* 장생포 고래: a humpback breaking the surface, on a low plinth */
   {const x=6255,z=4058,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=.6;S.add(G);const back=M(0x34465a,{roughness:.5}),belly=M(0xdfe3e4,{roughness:.6});
     const put=(geo,mat,px,py,pz,sx,sy,sz,rz,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.scale.set(sx||1,sy||1,sz||1);if(rz)m.rotation.z=rz;if(ry)m.rotation.y=ry;m.castShadow=true;G.add(m);return m;};
@@ -1065,6 +1120,7 @@ function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandard
     const F=[[0,1,7],[1,6,7],[1,2,6],[3,4,6],[4,7,6],[4,5,7],[2,8,6],[8,3,6],[5,9,7],[9,0,7]],pa=[];for(const t of F)for(const i of t)pa.push(...V[i]);
     const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));rg.computeVertexNormals();put(rg,tile,0,0,0);
     put(new THREE.BoxGeometry(2*rx+1.4,.7,.8),M(0x3a3d42),0,y1+.2,0);
+    for(const sd of [1,-1]){const gs=new THREE.Shape();gs.moveTo(-3.2,0);gs.lineTo(3.2,0);gs.lineTo(0,2.6);gs.closePath();const gm=put(new THREE.ShapeGeometry(gs),new THREE.MeshStandardMaterial({color:0x8a3324,side:THREE.DoubleSide}),sd*(rx-.4),y1-2.5,0);gm.rotation.y=Math.PI/2;}   /* 팔작: gable ends above the hips */
     for(const sd of [1,-1]){const o=put(new THREE.BoxGeometry(.5,1.3,.9),M(0x3a3d42),sd*(rx+.6),y1+.5,0);}
     const pl=put(new THREE.PlaneGeometry(3.6,1.3),label('太和樓',3.6,1.3,'#1f3b2e','#f2d27a','900 52px serif'),0,8.2,6.32);
     block(x,z,17,10,b+y1);}
