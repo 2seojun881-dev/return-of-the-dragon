@@ -1064,7 +1064,7 @@ const PINE_C=(()=>{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,cl=[];c
 const PINE_TM=new THREE.MeshStandardMaterial({color:0x4a2f25,roughness:.9});
 const BAMBOO={stalk:(()=>{const g=new THREE.CylinderGeometry(.06,.08,10,5);g.translate(0,5,0);return g;})(),leaf:new THREE.IcosahedronGeometry(1.3,0),sm:new THREE.MeshStandardMaterial({color:0x6f8f3a,roughness:.6}),lm:new THREE.MeshStandardMaterial({color:0x4f7d32,roughness:.85,flatShading:true})};
 /* ================= 명소 · 명물 (each drawn at its real place; the plain map building that stood for it is left out) ================= */
-const SIGHT_CLEAR=[[8589,4163,20],[4486,19936,12],[4450,20022,6],[11917,5153,19],[10835,6770,7],[-358,-1549,27]];
+const SIGHT_CLEAR=[[8589,4163,20],[4486,19936,12],[4503,20000,6],[11917,5153,19],[10835,6770,7],[-358,-1549,27]];
 const BEAM=[],MONO={t:.1,dir:1,wait:0};
 function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})),add=(geo,mat,x,y,z,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=m.receiveShadow=true;S.add(m);return m;},
     block=(x,z,hw,hd,ht)=>{const b={p:[[x-hw,z-hd],[x+hw,z-hd],[x+hw,z+hd],[x-hw,z+hd]],h:null,ht,x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd};collAdd(b);};
@@ -1098,7 +1098,7 @@ function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandard
     const beam=new THREE.Mesh(new THREE.ConeGeometry(4,60,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide}));
     beam.geometry.translate(0,-30,0);beam.geometry.rotateZ(Math.PI/2);const bp=new THREE.Group();bp.position.set(x,b+15.4,z);bp.add(beam);S.add(bp);BEAM.push(bp);block(x,z,2.6,2.6,b+16);}
   /* 간절곶 소망우체통: tall green box, red rounded top with POST, the name band, a deep red slot under a hood, the postal emblem and 우 편 */
-  {const x=4450,z=20022,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);S.add(G);
+  {const x=4503,z=20000,b=terr(x,z),G=new THREE.Group();G.position.set(x,b,z);G.rotation.y=-Math.PI/2;S.add(G);   /* on the lawn at the shore, slot facing the park, the sea behind it */
     const green=M(0x1f6b38,{roughness:.55}),red=M(0xd0151c,{roughness:.45}),Wd=3.6,Dp=2.4,Hb=5.6;
     const put=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;G.add(m);return m;};
     put(new THREE.BoxGeometry(9,.12,7),M(0xb86f5c,{roughness:.9}),0,.06,0);
@@ -1115,7 +1115,7 @@ function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandard
     const sy=Hb+.12-1.75,sz=Dp/2;put(new THREE.BoxGeometry(2.9,.18,.5),green,0,sy+.92,sz+.2);
     put(new THREE.BoxGeometry(2.8,1.7,.06),red,0,sy,sz+.02);for(const sd of [-1,1])put(new THREE.BoxGeometry(.06,1.7,.36),red,sd*1.4,sy,sz+.18);put(new THREE.BoxGeometry(2.8,.06,.36),red,0,sy-.85,sz+.18);
     put(new THREE.BoxGeometry(1.9,.5,.04),M(0xb81219),0,sy+.3,sz+.06);
-    block(x,z,Wd/2,Dp/2,b+Hb+2.3);}
+    block(x,z,Dp/2,Wd/2,b+Hb+2.3);}
   /* 울기등대 (white octagon) and 슬도등대 */
   /* 울기등대 (photos): 24 m white octagonal tower on a flared skirt with an arched door, small pedimented windows staggered up the shaft,
      a corbelled octagonal gallery with a black railing, glazed lantern under a white dome. 구등탑 (1906) beside it: squat octagon with two
@@ -1308,7 +1308,7 @@ let MAPIMG=null;
    from the tiles (fetching the ones in view), so any place looks exactly like the minimap. Tap = teleport there. */
 const MAPV={x:0,z:0,mpp:20};   /* centre (m) and metres per screen pixel */
 /* 명소: pins on the full map and a list; tap one to go straight there */
-const SIGHTS=[['📮','간절곶 소망우체통',4450,20034],['🗼','간절곶 등대',4486,19948],['🌉','대왕암 출렁다리',11632,4984],['🗼','울기등대',11917,5166],['🗼','슬도등대',10835,6782],
+const SIGHTS=[['📮','간절곶 소망우체통',4491,20000],['🗼','간절곶 등대',4486,19948],['🌉','대왕암 출렁다리',11632,4984],['🗼','울기등대',11917,5166],['🗼','슬도등대',10835,6782],
   ['🐋','장생포 고래',6255,4072],['🏯','태화루',-358,-1528],['🎋','십리대숲 · 태화강 국가정원',-1300,-1100],['🎡','롯데 관람차',2494,190],['🗽','공업탑',-356,808],
   ['🏺','외고산 옹기마을',-2860,11568],['🔭','울산대교 전망대',8589,4180],['🏖️','일산해수욕장',10879,4863],['🪨','반구대 암각화',-12165,-7195]];
 function goSight(S){$('#sightList').hidden=true;teleport(S[2],S[3],1);toast(S[0]+' '+S[1]+'에 왔어요');}
