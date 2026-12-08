@@ -1377,7 +1377,14 @@ function teleport(x,z,look){// find the nearest road point and put the car on it
 
 let curHood='',hoodT=0;
 function hoodAt(x,z){let best=null,bd=1e9,bb=null,bbd=1e9;for(const h of IDX.hoods){if(h[1]==='city')continue;const d=Math.hypot(h[2]-x,h[3]-z);if(h[1]==='borough'){if(d<bbd){bbd=d;bb=h;}}else if(d<bd){bd=d;best=h;}}
+  if(best&&bd<2200){const g=DONG_GU[best[0].replace(/[0-9·]+동$/,'동')];if(g)return g+' '+best[0];}
   return best&&bd<2200?(bb?bb[0]+' '+best[0]:best[0]):bb?bb[0]:'울산';}
+/* the nearest 구 centre is often the wrong 구 (태화루 sits in 중구 우정동, closer to the 남구 point): name the 구 from the 동 itself */
+const DONG_GU=(()=>{const m={},put=(g,l)=>l.split(' ').forEach(d=>m[d]=g);
+  put('중구','학성동 반구동 복산동 북정동 옥교동 성남동 교동 동동 서동 남외동 중앙동 우정동 태화동 다운동 약사동 유곡동 장현동 성안동 병영동');
+  put('남구','신정동 달동 삼산동 야음동 선암동 상개동 부곡동 고사동 성암동 황성동 용연동 남화동 용잠동 장생포동 매암동 두왕동 무거동 옥동 여천동 와동 야음장생포동');
+  put('동구','방어동 일산동 화정동 대송동 전하동 남목동 동부동 서부동 주전동 미포동');
+  put('북구','염포동 양정동 송정동 화봉동 효문동 연암동 진장동 명촌동 상안동 천곡동 매곡동 신천동 호계동 창평동 달천동 중산동 산하동 정자동 무룡동 구유동 신명동 대안동 당사동 시례동 가대동 신현동 이화동 농소동 강동동');return m;})();
 function roadAt(x,z){let best='',bd=14;for(const r of ROADS){if(!r.name)continue;for(const s of r.segs){const dx=x-s.a[0],dz=z-s.a[1],t=Math.max(0,Math.min(s.L,dx*s.ux+dz*s.uz)),px=s.a[0]+s.ux*t,pz=s.a[1]+s.uz*t,d=Math.hypot(x-px,z-pz)-r.w/2;if(d<bd){bd=d;best=r.name;}}}return best;}
 
 /* ================= simulation ================= */
