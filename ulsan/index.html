@@ -551,6 +551,11 @@ function buildTile0(key,d){
   endBridge();
   // ---- crosswalks at junctions (Korean zebra: 45 cm bars, 4-5 m deep), stop lines, traffic signals
   const vsig=[],psig=[];const realCW=d.g?(d.cw||[]):null,cwUsed=new Set();
+  /* every crosswalk is an oriented rectangle; one that would overlap a crosswalk already painted (several junction nodes on
+     divided roads, a mapped crossing next to a junction, arms of neighbouring junctions) is left out */
+  const CWR=[],cwFree=(cx,cz,ux,uz,hu,hn)=>{const nx=-uz,nz=ux,ax=[[ux,uz],[nx,nz]];for(const o of CWR){const bx=[[o.ux,o.uz],[-o.uz,o.ux]],dx=o.cx-cx,dz=o.cz-cz;let sep=false;
+      for(const [px,pz] of ax.concat(bx)){const ra=hu*Math.abs(ux*px+uz*pz)+hn*Math.abs(nx*px+nz*pz),rb=o.hu*Math.abs(o.ux*px+o.uz*pz)+o.hn*Math.abs(-o.uz*px+o.ux*pz);if(Math.abs(dx*px+dz*pz)>ra+rb-.4){sep=true;break;}}
+      if(!sep)return false;}CWR.push({cx,cz,ux,uz,hu,hn});return true;};
   for(const j of jx){if(j.cw0==null){let m=0;for(const o of runs){if(o.cls>9)continue;for(const v of o.p)if(Math.hypot(v[0]-j.x,v[1]-j.z)<1.5){const g=o.gap?Math.max(0,...o.gap.filter(x=>x>0&&x<=7)):0;m=Math.max(m,o.w/2+(o.ow&&g?g:0));}}j.cw0=Math.max(j.r,m+2.2)+.6;}   /* crosswalks start beyond the widest crossing road, so they never run into each other */
   for(const rr of runs){if(rr.cls>6||rr.w<5.5)continue;const p=rr.p;const major=j.r>=8;
     if(major&&j.jk==null){j.jk=Math.abs(Math.round(j.x*3.1+j.z*7.7));}
@@ -560,10 +565,10 @@ function buildTile0(key,d){
         const rotary=/로터리/.test(rr.name)||runs.some(o=>/로터리/.test(o.name)&&o.p.some(v=>Math.hypot(v[0]-j.x,v[1]-j.z)<4)),bigJ=j.r>=8&&rr.cls<=4&&!rotary&&(d.ts||[]).length+1>0;
         const ccx=q[0]+ux*(c0+2.2),ccz=q[1]+uz*(c0+2.2),inX=runs.some(o=>{if(o===rr||o.cls>9)return false;for(const sg of o.segs){if(Math.abs(sg.ux*ux+sg.uz*uz)>.7)continue;   /* the same road carrying on is not a crossing road */
           const t=Math.max(0,Math.min(sg.L,(ccx-sg.a[0])*sg.ux+(ccz-sg.a[1])*sg.uz));if(Math.hypot(sg.a[0]+sg.ux*t-ccx,sg.a[1]+sg.uz*t-ccz)<o.w/2+.5)return true;}return false;})||jx.some(o=>o!==j&&o.r>=8&&Math.hypot(o.x-ccx,o.z-ccz)<o.r);   /* would sit inside the junction box (several junction nodes on wide roads) */
-        const hasCW=!inX&&(!realCW||bigJ||(d.ts||[]).some(t=>Math.hypot(t[0]-j.x,t[1]-j.z)<30)||realCW.some((c,ci)=>{const vx=c[0]-q[0],vz=c[1]-q[1],t=vx*ux+vz*uz,l=Math.abs(vx*nx+vz*nz);if(t>c0-8&&t<c0+CW+14&&l<rr.w/2+3){cwUsed.add(ci);return true;}return false;}));
+        let hasCW=!inX&&(!realCW||bigJ||(d.ts||[]).some(t=>Math.hypot(t[0]-j.x,t[1]-j.z)<30)||realCW.some((c,ci)=>{const vx=c[0]-q[0],vz=c[1]-q[1],t=vx*ux+vz*uz,l=Math.abs(vx*nx+vz*nz);if(t>c0-8&&t<c0+CW+14&&l<rr.w/2+3){cwUsed.add(ci);return true;}return false;}));
+        const nb=Math.max(2,Math.floor((2*hw+.45)/.9)),o0=-(nb*.9-.45)/2;if(hasCW&&!cwFree(q[0]+ux*(c0+CW/2),q[1]+uz*(c0+CW/2),ux,uz,CW/2,nb*.45))hasCW=false;
         const medSide=rr.ow&&rr.gap&&rr.gap.some(x=>x>0)?(dd===1?-1:1):0;   /* no tactile paving on the median side of a divided road */
         if(hasCW)for(const sd of [1,-1]){if(sd===medSide)continue;const ex=q[0]+ux*(c0+CW/2)+nx*sd*(rr.w/2+1.1),ez=q[1]+uz*(c0+CW/2)+nz*sd*(rr.w/2+1.1),hl=CW/2;TA.quad([ex-ux*hl-nx*.4,.07,ez-uz*hl-nz*.4],[ex+ux*hl-nx*.4,.07,ez+uz*hl-nz*.4],[ex+ux*hl+nx*.4,.07,ez+uz*hl+nz*.4],[ex-ux*hl+nx*.4,.07,ez-uz*hl+nz*.4],[0,1,0],[[0,0],[3,0],[3,1],[0,1]]);}
-        const nb=Math.max(2,Math.floor((2*hw+.45)/.9)),o0=-(nb*.9-.45)/2;
         if(hasCW)for(let k=0;k<nb;k++){const o=o0+k*.9,ax=q[0]+ux*c0+nx*o,az=q[1]+uz*c0+nz*o;M.quad([ax,.075,az],[ax+nx*.45,.075,az+nz*.45],[ax+nx*.45+ux*CW,.075,az+nz*.45+uz*CW],[ax+ux*CW,.075,az+uz*CW],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],WHITE);}
         const incoming=!rr.ow||dd===-1,sl=c0+CW+1.2,sx=q[0]+ux*sl,sz=q[1]+uz*sl,w0=rr.ow?hw:0;   /* incoming lanes lie on the -n side of the arm */
         if(incoming)M.quad([sx+nx*w0,.075,sz+nz*w0],[sx+nx*-hw,.075,sz+nz*-hw],[sx+nx*-hw+ux*.45,.075,sz+nz*-hw+uz*.45],[sx+nx*w0+ux*.45,.075,sz+nz*w0+uz*.45],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],WHITE);
@@ -578,6 +583,7 @@ function buildTile0(key,d){
   if(realCW)realCW.forEach((c,ci)=>{if(cwUsed.has(ci))return;let best=null;for(const rr of runs){if(rr.cls>8||rr.w<4||rr.deck)continue;for(const sg of rr.segs){const t=Math.max(0,Math.min(sg.L,(c[0]-sg.a[0])*sg.ux+(c[1]-sg.a[1])*sg.uz)),ex=sg.a[0]+sg.ux*t-c[0],ez=sg.a[1]+sg.uz*t-c[1],dd=Math.hypot(ex,ez);
       if(dd<rr.w/2+1.5&&(!best||dd<best.d))best={d:dd,rr,sg,px:sg.a[0]+sg.ux*t,pz:sg.a[1]+sg.uz*t};}}
     if(!best)return;const {rr,sg,px,pz}=best,ux=sg.ux,uz=sg.uz,nx=sg.nx,nz=sg.nz,hw=rr.w/2-.4,CW=rr.w>=12?5:4,nb=Math.max(2,Math.floor((2*hw+.45)/.9)),o0=-(nb*.9-.45)/2;
+    if(!cwFree(px,pz,ux,uz,CW/2,nb*.45))return;
     for(let k=0;k<nb;k++){const o=o0+k*.9,ax=px-ux*CW/2+nx*o,az=pz-uz*CW/2+nz*o;M.quad([ax,.075,az],[ax+nx*.45,.075,az+nz*.45],[ax+nx*.45+ux*CW,.075,az+nz*.45+uz*CW],[ax+ux*CW,.075,az+uz*CW],[0,1,0],[[0,0],[0,0],[0,0],[0,0]],WHITE);}
     for(const sd of [1,-1]){const ex=px+nx*sd*(rr.w/2+1.1),ez=pz+nz*sd*(rr.w/2+1.1),hl=CW/2;TA.quad([ex-ux*hl-nx*.4,.07,ez-uz*hl-nz*.4],[ex+ux*hl-nx*.4,.07,ez+uz*hl-nz*.4],[ex+ux*hl+nx*.4,.07,ez+uz*hl+nz*.4],[ex-ux*hl+nx*.4,.07,ez-uz*hl+nz*.4],[0,1,0],[[0,0],[3,0],[3,1],[0,1]]);}});
   // ---- buildings
