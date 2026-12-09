@@ -1659,6 +1659,19 @@ STN.k=a=>{const s=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};return a>
 STN.c=(ti,a)=>{const T=STN.T[ti];return T.cs+(T.co-T.cs)*STN.k(a);};
 function stationSkip(p){let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}const [a,c]=STN.ac(x/p.length,z/p.length);return c>-17&&c<14&&a>-140&&a<62;}
 const TRAINS=[];
+/* KTX-이음 nose: lofted from the car's rounded cross-section down to a low rounded point; the top slopes into a long dark
+   windscreen, the blue and teal stripes run on to the tip (vertex colours) */
+const KTXN_M=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.25,roughness:.35});
+function ktxNose(Wd,H,NL){const R=16,S=32,pos=[],col=[],idx=[],c=new THREE.Color(),pw=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+  for(let i=0;i<=R;i++){const t=i/R,hw=Wd/2*(1-.8*Math.pow(t,1.9)),yb=1+.3*Math.pow(t,1.6),yt=1.62+(H-1.62)*Math.pow(1-t,1.25),cy=(yb+yt)/2,hh=(yt-yb)/2;
+    for(let k=0;k<S;k++){const th=k/S*Math.PI*2,x=hw*pw(Math.cos(th),.7),y=cy+hh*pw(Math.sin(th),.7);pos.push(x,y,t*NL);
+      const win=t>.1&&t<.62&&y>cy+hh*.3&&Math.abs(x)<hw*.93,blue=y>1.66&&y<1.88&&t<.9,teal=y>1.95&&y<2.07&&t<.75;
+      c.setHex(win?0x1c2834:blue?0x1f4e9c:teal?0x19b3c9:0xf4f6f8).convertSRGBToLinear();col.push(c.r,c.g,c.b);}}
+  for(let i=0;i<R;i++)for(let k=0;k<S;k++){const a=i*S+k,b=i*S+(k+1)%S,a2=a+S,b2=b+S;idx.push(a,a2,b,b,a2,b2);}
+  const tip=pos.length/3;pos.push(0,1+.3+(1.62-1.3)/2,NL+.12);c.setHex(0xf4f6f8).convertSRGBToLinear();col.push(c.r,c.g,c.b);
+  for(let k=0;k<S;k++)idx.push(R*S+k,tip,R*S+(k+1)%S);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+
 function buildStation(){const G=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{})),U=STN.u,Nn=STN.n,AH=Math.atan2(U[0],U[1]);
   const add=(geo,mat,x,y,z,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry==null?AH:ry;m.castShadow=m.receiveShadow=true;G.add(m);return m;};
   const label=(txt,w,h,bg,fg,font)=>new THREE.MeshBasicMaterial({map:tex(cvs(w*64,h*64,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=fg;g.font=font||`900 ${H*.6}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+H*.04);})),side:THREE.DoubleSide});
@@ -1730,11 +1743,11 @@ function buildStation(){const G=new THREE.Group(),M=(c,o)=>new THREE.MeshStandar
       P(new THREE.BoxGeometry(Wd,H-1,L-(end?3:0)),body,0,(H-1)/2+1,end*-1.5);P(new THREE.BoxGeometry(Wd+.02,.75,L-(end?3.2:0)),win,0,2.65,end*-1.6);P(new THREE.BoxGeometry(Wd+.03,.22,L-(end?3:0)),bnd,0,1.75,end*-1.5);P(new THREE.BoxGeometry(Wd+.03,.12,L-(end?3:0)),stp,0,2.05,end*-1.5);
       P(new THREE.BoxGeometry(Wd-.3,.8,L-1),und,0,.6,0);for(const e of [-1,1])for(const s of [-1,1])P(new THREE.CylinderGeometry(.42,.42,.2,12).rotateZ(Math.PI/2),und,s*.78,.42,e*(L/2-3));
       for(let d=-L/2+3;d<L/2-2;d+=L/3){for(const s of [-1,1])P(new THREE.BoxGeometry(.04,2,1.1),M(0x9aa4ad,{metalness:.5}),s*(Wd/2+.01),2,d);}
-      if(end){const nose=kind==='ktx'?new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI/2):new THREE.BoxGeometry(2,2,2);if(kind==='ktx'){nose.rotateX(Math.PI/2);nose.scale(Wd/2,(H-1)/2,4.2);}else nose.scale(Wd/2,(H-1)/2,1.5);
-        const ns=P(nose,body,0,(H-1)/2+1,end*(L/2-3));if(kind!=='ktx'){ns.position.z=end*(L/2-1.5);P(new THREE.BoxGeometry(Wd-.4,1,.05),win,0,2.7,end*(L/2-.02));P(new THREE.BoxGeometry(Wd+.03,.22,.05),bnd,0,1.75,end*(L/2+.01));}
-        else{const ws=P(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2),win,0,2.75,end*(L/2-3.2));ws.scale.set(Wd/2-.25,.55,3.6*end>0?3.6:3.6);if(end<0)ws.rotation.y=Math.PI;}
+      if(end){const nose=kind==='ktx'?ktxNose(Wd,H,7):new THREE.BoxGeometry(2,2,2);if(kind!=='ktx')nose.scale(Wd/2,(H-1)/2,1.5);
+        const ns=kind==='ktx'?P(nose,KTXN_M,0,0,end*(L/2-3)):P(nose,body,0,(H-1)/2+1,end*(L/2-3));if(kind!=='ktx'){ns.position.z=end*(L/2-1.5);P(new THREE.BoxGeometry(Wd-.4,1,.05),win,0,2.7,end*(L/2-.02));P(new THREE.BoxGeometry(Wd+.03,.22,.05),bnd,0,1.75,end*(L/2+.01));}
+        
         if(end<0)ns.rotation.y=Math.PI;
-        P(new THREE.BoxGeometry(.5,.14,.05),M(0xfff6d0,{emissive:0xfff0b0,emissiveIntensity:.8}),-.9,1.5,end*(L/2+(kind==='ktx'?.9:.03)));P(new THREE.BoxGeometry(.5,.14,.05),M(0xfff6d0,{emissive:0xfff0b0,emissiveIntensity:.8}),.9,1.5,end*(L/2+(kind==='ktx'?.9:.03)));}
+        P(new THREE.BoxGeometry(.5,.14,.05),M(0xfff6d0,{emissive:0xfff0b0,emissiveIntensity:.8}),-(kind==='ktx'?.62:.9),kind==='ktx'?1.42:1.5,end*(L/2+(kind==='ktx'?2.75:.03)));P(new THREE.BoxGeometry(.5,.14,.05),M(0xfff6d0,{emissive:0xfff0b0,emissiveIntensity:.8}),kind==='ktx'?.62:.9,kind==='ktx'?1.42:1.5,end*(L/2+(kind==='ktx'?2.75:.03)));}
       P(new THREE.BoxGeometry(.2,.06,.06),und,0,H+.03,0);const pg=P(new THREE.BoxGeometry(.06,1.4,.06),und,0,H+.7,2);pg.rotation.x=.5;
       g.add(c);C.push(c);}
     g.visible=false;scene.add(g);return {g,C,L:L+.8,kind};};
