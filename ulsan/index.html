@@ -674,6 +674,30 @@ function buildTile0(key,d){
         for(const [x,z,r] of bam){const y=terr(x,z)-.1;for(let k=0;k<5;k++){const a=k*1.26+r*6,o=.5+((r*7+k*.37)%1)*1.3,hh=8+((r*13+k*.61)%1)*5;M4.compose(new V3(x+Math.cos(a)*o,y,z+Math.sin(a)*o),Q.setFromEuler(E3.set((((r*5+k)%1)-.5)*.12,0,(((r*3+k*.3)%1)-.5)*.12)),new V3(1,hh/10,1));st.setMatrixAt(si++,M4);}
           for(let k=0;k<3;k++){const a=k*2.1+r*4,hh=6.5+k*2.2+r*2,sc=1+((r*11+k*.5)%1)*.6;M4.compose(new V3(x+Math.cos(a)*1.1,y+hh,z+Math.sin(a)*1.1),Q.setFromEuler(E3.set(0,a,0)),new V3(sc,sc*1.5,sc));lf.setMatrixAt(li++,M4);}}
         st.castShadow=lf.castShadow=true;g.add(st,lf);}}
+    /* 태화강 국가정원: theme flower fields between the garden paths (the bamboo keeps the strip along the water), each ~35 m block one flower,
+       laid as flower-carpet beds with a raised kerb of 3D blooms along their edges */
+    if(TWT){const [TX,TZ]=String(key).split('_').map(Number),x0=TX*IDX.T,z0=TZ*IDX.T,X0=Math.max(x0,-2150),X1=Math.min(x0+IDX.T,-700),Z0=Math.max(z0,-1520),Z1=Math.min(z0+IDX.T,-650);
+     if(X0<X1&&Z0<Z1){const wet=(x,z)=>waterAt(x,z)!=null,h01=(a,b)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1,CS=3,cells=new Map();
+      const PW=[];for(const r of d.r){if(r[1]<10)continue;const q=pts(r[6]);for(let i=0;i+1<q.length;i++)PW.push([q[i][0],q[i][1],q[i+1][0],q[i+1][1],r[0]/2+.9]);}
+      const onPath=(x,z)=>{for(const [ax,az,bx,bz,hw] of PW){const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),ex=ax+dx*t-x,ez=az+dz*t-z;if(ex*ex+ez*ez<hw*hw)return true;}return false;};
+      const ok=(x,z)=>{if(wet(x,z)||onRoad(x,z)||onPath(x,z)||hitTile(d,x,z))return false;for(let a=0;a<8;a++){const c=Math.cos(a*.785),sn=Math.sin(a*.785);if(wet(x+c*28,z+sn*28))return false;   /* the bamboo strip */
+          for(const r of [14,30])if(hitTile(d,x+c*r,z+sn*r))return false;}   /* no flower fields among the houses */
+        for(let a=0;a<8;a++)for(let r=60;r<=330;r+=45)if(wet(x+Math.cos(a*.785)*r,z+Math.sin(a*.785)*r))return true;return false;};
+      for(let x=Math.floor(X0/CS)*CS;x<X1;x+=CS)for(let z=Math.floor(Z0/CS)*CS;z<Z1;z+=CS){const cx=x+CS/2,cz=z+CS/2;if(cx<X0||cx>=X1||cz<Z0||cz>=Z1)continue;
+        if(!ok(cx,cz)||[[.8,.8],[CS-.8,.8],[.8,CS-.8],[CS-.8,CS-.8]].some(([a,b])=>onRoad(x+a,z+b)||onPath(x+a,z+b)))continue;
+        const bx=Math.floor(x/30),bz=Math.floor(z/30),hb=h01(bx*3.1,bz*5.7);if(hb<.12)continue;   /* a few lawn blocks between the fields */
+        cells.set(x+','+z,Math.floor(h01(bx,bz)*6));}
+      if(cells.size){const P=FLOWERF.map(()=>({p:[],u:[]})),fl=[],M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),one=new V3(1,1,1),col=new THREE.Color();
+        for(const [k,th] of cells){const [x,z]=k.split(',').map(Number),G=P[th];const V=[[x,z],[x+CS,z],[x+CS,z+CS],[x,z+CS]].map(([vx,vz])=>[vx,terr(vx,vz)+.09,vz]);
+          for(const i of [0,2,1,0,3,2]){G.p.push(...V[i]);G.u.push(V[i][0]/3,-V[i][2]/3);}
+          /* edges facing a path or lawn: a row of real blooms */
+          for(const [dx,dz,ex,ez] of [[CS,0,CS,0],[-CS,0,0,0],[0,CS,0,CS],[0,-CS,0,0]]){if(cells.get((x+dx)+','+(z+dz))===th)continue;
+            for(let t=.4;t<CS;t+=.55){const fx=dx?x+ex+(dx>0?-.35:.35):x+t,fz=dz?z+ez+(dz>0?-.35:.35):z+t;fl.push([fx,fz,th]);}}}
+        P.forEach((G,ti)=>{if(!G.p.length)return;const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(G.u,2));bg.computeVertexNormals();
+          const m=new THREE.Mesh(bg,FLOWERF[ti]);m.receiveShadow=true;g.add(m);});
+        if(fl.length){const hd=new THREE.InstancedMesh(FLOWER3D.g,FLOWER3D.m,fl.length),stm=new THREE.InstancedMesh(FLOWER3D.stem,FLOWER3D.sm,fl.length);
+          fl.forEach(([x,z,th],i)=>{const y=terr(x,z),hh=.75+h01(x,z)*.5;M4.compose(new V3(x,y,z),Q,new V3(1,hh,1));stm.setMatrixAt(i,M4);M4.compose(new V3(x,y+.7*hh,z),Q,one);hd.setMatrixAt(i,M4);
+            const cs=FLOWER3D.cols[th];hd.setColorAt(i,col.setHex(cs[Math.floor(h01(z*3,x)*cs.length)]).convertSRGBToLinear());});hd.castShadow=true;g.add(hd,stm);}}}}
     if(TWT){const [TX,TZ]=String(key).split('_').map(Number),x0=TX*IDX.T,z0=TZ*IDX.T,x1=x0+IDX.T,z1=z0+IDX.T,wet=(x,z)=>waterAt(x,z)!=null,h01=(a,b)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1;
       for(const Z of COAST){if(x0>=Z.x1||x1<=Z.x0||z0>=Z.z1||z1<=Z.z0)continue;const rk=[];
         const lcAt=(x,z)=>TLC[Math.round((z-THI.z0)/THI.step)*THI.w+Math.round((x-THI.x0)/THI.step)],wild=lc=>lc===2||lc===3||lc===6;
@@ -1086,6 +1110,15 @@ const PINE_T=(()=>{const tr=[{g:new THREE.CylinderGeometry(.16,.3,8.5,7),m:mtx(.
 const PINE_C=(()=>{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,cl=[];const blob=()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=.8+r()*.35;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k);}return g;};
   for(const [x,y,z,k] of [[1.2,8.9,0,1.9],[2.6,8.1,1,1.3],[-.4,8.3,-.9,1.4],[2.2,7.6,-1.3,1.2],[.2,7.4,1.3,1.1],[1.6,9.6,-.4,1.3]])cl.push({g:blob(),m:mtx(x,y,z,0,r()*6,0,k,k*.42,k),c:yy=>{const t=Math.min(1,Math.max(0,(yy-7)/3));return [.07+.04*t,.15+.07*t,.07+.03*t];}});return mergeG(cl);})();
 const PINE_TM=new THREE.MeshStandardMaterial({color:0x4a2f25,roughness:.9});
+/* 태화강 국가정원 flower fields: each theme garden a patch of one flower (꽃양귀비, 금계국, 코스모스, 수레국화, 메리골드, 작약·튤립 mix) */
+const FLOWERF=(()=>{const T=[['#d8262c','#ef5a5e','#b5161b'],['#f2c230','#f7d65a','#e0a412'],['#f06ba8','#ffffff','#c2287a','#f59cc6'],['#6f5bd6','#8f82e8','#4a3fb0'],['#f08a24','#f6b04a','#e2621a'],['#e83a5c','#f7e24a','#ffffff','#9b5ad6','#f08a24']];
+  return T.map((cols,ti)=>{let sd=7+ti*31;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+    const c=cvs(512,512,(g,w,h)=>{g.fillStyle='#4c7a33';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.fillStyle=r()<.5?'#3f6a2a':'#5f8f40';g.fillRect(r()*w,r()*h,2,5);}
+      for(let i=0;i<4200;i++){const x=r()*w,y=r()*h,rr=4+r()*4,col=cols[Math.floor(r()*cols.length)];
+        for(const [ox,oy] of [[0,0],[w,0],[0,h],[-w,0],[0,-h]]){g.fillStyle=col;g.beginPath();g.arc(x+ox,y+oy,rr,0,7);g.fill();g.fillStyle=ti===2||ti===3?'#f4e27a':'rgba(60,30,10,.55)';g.beginPath();g.arc(x+ox,y+oy,rr*.32,0,7);g.fill();}}});
+    return new THREE.MeshStandardMaterial({map:tex(c,true),roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});});})();
+const FLOWER3D={g:(()=>{const g=new THREE.IcosahedronGeometry(.17,0);g.scale(1,.6,1);return g;})(),m:new THREE.MeshStandardMaterial({roughness:.8}),stem:(()=>{const g=new THREE.CylinderGeometry(.02,.02,.7,3);g.translate(0,.35,0);return g;})(),sm:new THREE.MeshStandardMaterial({color:0x3f6e2a,roughness:.9}),
+  cols:[[0xd8262c,0xef5a5e],[0xf2c230,0xe0a412],[0xf06ba8,0xffffff,0xc2287a],[0x6f5bd6,0x8f82e8],[0xf08a24,0xf6b04a],[0xe83a5c,0xf7e24a,0xffffff,0x9b5ad6]]};
 const BAMBOO={stalk:(()=>{const g=new THREE.CylinderGeometry(.06,.08,10,5);g.translate(0,5,0);return g;})(),leaf:new THREE.IcosahedronGeometry(1.3,0),sm:new THREE.MeshStandardMaterial({color:0x6f8f3a,roughness:.6}),lm:new THREE.MeshStandardMaterial({color:0x4f7d32,roughness:.85,flatShading:true})};
 /* ================= 명소 · 명물 (each drawn at its real place; the plain map building that stood for it is left out) ================= */
 const SIGHT_CLEAR=[[8589,4163,20],[4486,19936,12],[4503,20000,6],[11917,5153,19],[10835,6770,7],[-358,-1549,27]];
@@ -1302,6 +1335,65 @@ function buildSights(){const S=new THREE.Group(),M=(c,o)=>new THREE.MeshStandard
       for(const gx of [-2.7,0,2.7])put(new THREE.BoxGeometry(2.4,3,.15),M(0x6d2a1f),gx,1.5,-D-.05);}
     const pl=put(new THREE.PlaneGeometry(3.6,1.3),label('太和樓',3.6,1.3,'#1f3b2e','#f2d27a','900 52px serif'),0,8.2,6.32);
     block(x,z,17,10,b+y1);}
+  /* 반구대 암각화 (반구천의 암각화, 유네스코 세계유산 2025): the cliff on the 대곡천 bank with its carved panel — whales head-up, whaling boats,
+     deer, tigers, boars, turtles, people — facing the viewing deck across the stream, with telescopes and a guide board */
+  {const F=[-12131,-7159],V=[-12165,-7195],dx=V[0]-F[0],dz=V[1]-F[1],dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl,wl=terr(F[0],F[1])-.4,G=new THREE.Group();G.position.set(F[0],wl,F[1]);G.rotation.y=Math.atan2(ux,uz);S.add(G);
+    const put=(geo,mat,px,py,pz,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);if(ry)m.rotation.y=ry;m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+    let sd=17;const rr=()=>(sd=sd*16807%2147483647)/2147483647;
+    const rockC=(w,h,pane)=>cvs(w,h,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#8a7f70');gr.addColorStop(.6,'#7a6f62');gr.addColorStop(1,'#665d53');g.fillStyle=gr;g.fillRect(0,0,W,H);
+      for(let i=0;i<W*H/260;i++){const v=rr();g.fillStyle=v<.33?'rgba(40,34,30,.18)':v<.66?'rgba(160,150,135,.16)':'rgba(120,98,70,.14)';g.beginPath();g.arc(rr()*W,rr()*H,1+rr()*5,0,7);g.fill();}
+      g.strokeStyle='rgba(30,26,24,.5)';for(let i=0;i<(pane?7:14);i++){g.lineWidth=1+rr()*3;g.beginPath();let x=rr()*W,y=rr()*H;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(rr()-.5)*W*.15;y+=rr()*H*.12;g.lineTo(x,y);}g.stroke();}
+      if(!pane)for(let i=0;i<8;i++){g.fillStyle='rgba(205,190,150,.25)';g.beginPath();g.ellipse(rr()*W,rr()*H,20+rr()*60,10+rr()*30,0,0,7);g.fill();}});
+    /* the carvings: pecked figures a shade lighter than the rock, with a dark lower edge so they read as cut in */
+    const panel=cvs(2048,900,(g,W,H)=>{g.drawImage(rockC(2048,900,true),0,0);
+      const carve=(draw)=>{g.save();g.translate(3,4);g.fillStyle='rgba(25,20,18,.55)';g.strokeStyle='rgba(25,20,18,.55)';draw();g.restore();g.fillStyle='#d9ccb2';g.strokeStyle='#d9ccb2';draw();};
+      const at=(x,y,r,s,f)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);f();g.restore();};
+      const whale=(x,y,r,s,kind)=>carve(()=>at(x,y,r,s,()=>{g.beginPath();g.ellipse(0,0,22,70,0,0,7);g.fill();g.beginPath();g.moveTo(-4,62);g.lineTo(-30,98);g.lineTo(0,84);g.lineTo(30,98);g.lineTo(4,62);g.fill();
+        g.beginPath();g.ellipse(-24,0,14,6,-.6,0,7);g.fill();g.beginPath();g.ellipse(24,0,14,6,.6,0,7);g.fill();
+        if(kind===1){g.save();g.globalCompositeOperation='destination-out';g.lineWidth=3;for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(k*6,-30);g.lineTo(k*6,25);g.stroke();}g.restore();}
+        if(kind===2){g.lineWidth=5;g.beginPath();g.moveTo(0,-70);g.lineTo(-16,-100);g.moveTo(0,-70);g.lineTo(16,-100);g.stroke();}
+        if(kind===3){g.beginPath();g.ellipse(26,-20,10,30,.2,0,7);g.fill();}}));
+      const deer=(x,y,s,f)=>carve(()=>at(x,y,0,s*(f||1),()=>{g.save();g.scale(f||1,1);g.beginPath();g.ellipse(0,0,38,15,0,0,7);g.fill();g.lineWidth=6;g.beginPath();for(const lx of [-26,-16,18,28]){g.moveTo(lx,8);g.lineTo(lx+(lx>0?4:-4),46);}g.stroke();
+        g.beginPath();g.moveTo(30,-6);g.lineTo(46,-30);g.lineTo(58,-28);g.lineTo(50,-14);g.closePath();g.fill();g.lineWidth=4;g.beginPath();g.moveTo(48,-30);g.lineTo(42,-58);g.moveTo(44,-46);g.lineTo(32,-58);g.moveTo(52,-30);g.lineTo(60,-58);g.moveTo(58,-46);g.lineTo(70,-56);g.stroke();g.restore();}));
+      const tiger=(x,y,s)=>{carve(()=>at(x,y,0,s,()=>{g.beginPath();g.ellipse(0,0,52,18,0,0,7);g.fill();g.beginPath();g.arc(56,-8,15,0,7);g.fill();g.lineWidth=8;g.beginPath();for(const lx of [-38,-26,28,40]){g.moveTo(lx,10);g.lineTo(lx,46);}g.moveTo(-50,-4);g.quadraticCurveTo(-80,-30,-70,-50);g.stroke();}));
+        at(x,y,0,s,()=>{g.strokeStyle='#6c635a';g.lineWidth=4;for(let k=-36;k<=36;k+=12){g.beginPath();g.moveTo(k,-16);g.lineTo(k+5,14);g.stroke();}});};
+      const boat=(x,y,s,n,line)=>carve(()=>at(x,y,0,s,()=>{g.beginPath();g.moveTo(-90,0);g.quadraticCurveTo(0,40,90,-10);g.lineTo(80,4);g.quadraticCurveTo(0,30,-80,10);g.closePath();g.fill();
+        g.lineWidth=5;for(let k=0;k<n;k++){const bx=-70+k*(140/Math.max(1,n-1));g.beginPath();g.moveTo(bx,8);g.lineTo(bx,-22);g.stroke();g.beginPath();g.arc(bx,-27,5,0,7);g.fill();}
+        if(line){g.lineWidth=3;g.beginPath();g.moveTo(90,-10);g.quadraticCurveTo(line[0]/2,line[1]-60,line[0],line[1]);g.stroke();}}));
+      const turtle=(x,y,r,s)=>carve(()=>at(x,y,r,s,()=>{g.beginPath();g.ellipse(0,0,26,32,0,0,7);g.fill();g.beginPath();g.arc(0,-40,9,0,7);g.fill();g.lineWidth=7;g.beginPath();for(const [a,b,c,e] of [[-20,-20,-36,-34],[20,-20,36,-34],[-20,20,-36,34],[20,20,36,34]]){g.moveTo(a,b);g.lineTo(c,e);}g.stroke();}));
+      const man=(x,y,s,arms)=>carve(()=>at(x,y,0,s,()=>{g.lineWidth=7;g.beginPath();g.arc(0,-46,11,0,7);g.fill();g.beginPath();g.moveTo(0,-34);g.lineTo(0,10);g.moveTo(0,10);g.lineTo(-14,44);g.moveTo(0,10);g.lineTo(14,44);
+        if(arms){g.moveTo(0,-24);g.lineTo(-26,-50);g.moveTo(0,-24);g.lineTo(26,-50);}else{g.moveTo(0,-24);g.lineTo(-24,-6);g.moveTo(0,-24);g.lineTo(24,-6);}g.stroke();}));
+      const boar=(x,y,s)=>carve(()=>at(x,y,0,s,()=>{g.beginPath();g.ellipse(0,0,40,22,0,0,7);g.fill();g.beginPath();g.moveTo(34,-10);g.lineTo(62,4);g.lineTo(36,14);g.fill();g.lineWidth=7;g.beginPath();for(const lx of [-24,-12,14,26]){g.moveTo(lx,14);g.lineTo(lx,40);}g.stroke();}));
+      const net=(x,y,w,h)=>carve(()=>{g.lineWidth=3;for(let k=0;k<=6;k++){g.beginPath();g.moveTo(x+k*w/6,y);g.lineTo(x+k*w/6,y+h);g.stroke();}for(let k=0;k<=4;k++){g.beginPath();g.moveTo(x,y+k*h/4);g.lineTo(x+w,y+k*h/4);g.stroke();}});
+      /* left: the whale crowd, head up */
+      [[180,260,.1,1,1],[300,200,-.1,.9,0],[420,300,.05,1.1,2],[260,520,0,.8,1],[380,560,-.2,.75,0],[520,240,.15,.8,3],[560,520,0,.95,1],[680,300,-.05,.85,0],[150,640,.2,.6,0],[480,700,0,.6,2],
+       [820,230,.1,.7,1],[760,560,-.1,.7,0],[930,420,0,.65,2],[1010,250,.2,.55,0]].forEach(([x,y,r,s,k])=>whale(x,y,r,s,k));
+      boat(300,800,1,7,null);boat(720,140,.8,5,[330,90]);boat(1130,780,.9,6,null);
+      /* middle and right: land animals and people */
+      deer(1180,250,1);deer(1330,210,.85,-1);deer(1480,300,.9);deer(1260,420,.8,-1);deer(1700,230,.75);
+      tiger(1420,520,1);tiger(1720,620,.85);boar(1600,420,.9);boar(1880,380,.7);
+      turtle(1050,560,.3,1);turtle(980,700,-.2,.8);turtle(1150,620,0,.7);
+      man(1300,700,1.1,true);man(1900,700,1,false);man(1820,180,.8,true);net(1560,690,150,110);
+      carve(()=>{g.beginPath();g.ellipse(1960,520,30,40,0,0,7);g.fill();});   /* the 'mask' face */
+      g.fillStyle='#2a2420';for(const [ex,ey] of [[1950,510],[1972,510]]){g.beginPath();g.arc(ex,ey,5,0,7);g.fill();}});
+    const rockM=new THREE.MeshStandardMaterial({map:tex(rockC(512,512,false),true),roughness:.95});rockM.map.repeat.set(4,3);
+    put(new THREE.BoxGeometry(48,30,18),rockM,0,13,-9);   /* cliff */
+    {const o=put(new THREE.BoxGeometry(44,4,9),rockM,0,20,-1);o.rotation.x=-.12;}   /* the overhang that sheltered the carvings */
+    for(let k=0;k<12;k++){const m=new THREE.Mesh(ROCK[k%4],new THREE.MeshStandardMaterial({color:[0x4f473f,0x433d37,0x574e45,0x4a443e][k%4],roughness:.95,flatShading:true}));m.position.set(-22+rr()*44,27+rr()*3,-6-rr()*10);const s2=4+rr()*5;m.scale.set(s2*1.3,s2*.8,s2);m.rotation.y=rr()*6;m.castShadow=true;G.add(m);}
+    for(let k=0;k<7;k++){const m=new THREE.Mesh(ROCK[k%4],new THREE.MeshStandardMaterial({color:0x6a625a,roughness:.95,flatShading:true}));const px=-22+rr()*44;if(Math.abs(px)<9)continue;m.position.set(px,.3,1.5+rr()*2);const s2=1.5+rr()*2;m.scale.set(s2*1.4,s2*.7,s2);m.rotation.y=rr()*6;m.castShadow=true;G.add(m);}
+    put(new THREE.PlaneGeometry(13.6,6),new THREE.MeshStandardMaterial({map:tex(panel),roughness:.9}),0,4.3,.06);
+    put(new THREE.BoxGeometry(14.2,.5,1.6),rockM,0,1.05,.5);   /* the ledge under the panel */
+    block(F[0]-ux*9,F[1]-uz*9,14,14,wl+40);
+    /* viewing deck across the stream: timber deck, railing, two telescopes and the guide board */
+    {const g0=terr(V[0],V[1]),D=new THREE.Group();D.position.set(V[0],g0,V[1]);D.rotation.y=Math.atan2(-ux,-uz);S.add(D);const wood=M(0x8a6a4a,{roughness:.85}),dark=M(0x2f3236);
+      const dp=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;D.add(m);return m;};
+      dp(new THREE.BoxGeometry(9,.3,5),wood,0,.6,0);for(const [px,pz] of [[-4.3,-2.3],[4.3,-2.3],[-4.3,2.3],[4.3,2.3]])dp(new THREE.BoxGeometry(.3,.9,.3),wood,px,.15,pz);
+      for(let k=0;k<=12;k++)dp(new THREE.BoxGeometry(.08,1,.08),wood,-4.4+k*8.8/12,1.25,2.4);dp(new THREE.BoxGeometry(9,.1,.14),wood,0,1.75,2.4);
+      for(const tx of [-2,2]){dp(new THREE.CylinderGeometry(.06,.08,1.2,6),dark,tx,1.35,1.7);const tb=dp(new THREE.CylinderGeometry(.12,.16,.8,10),dark,tx,2.05,1.8);tb.rotation.x=Math.PI/2-.08;}
+      dp(new THREE.BoxGeometry(3.2,1.7,.12),M(0x20384f),-3.4,2.1,-1.9);
+      const pl=dp(new THREE.PlaneGeometry(3,1.5),new THREE.MeshBasicMaterial({map:tex(cvs(600,300,(g,w,h)=>{g.fillStyle='#20384f';g.fillRect(0,0,w,h);g.fillStyle='#f4ecd8';g.textAlign='center';
+        g.font='900 46px "Noto Sans KR",sans-serif';g.fillText('반구대 암각화',w/2,70);g.font='600 26px "Noto Sans KR",sans-serif';g.fillText('국보 · 반구천의 암각화 (유네스코 세계유산)',w/2,130);
+        g.fillText('고래 · 사슴 · 호랑이 · 배와 사람, 300여 점의 그림',w/2,180);g.fillText('바위는 물 건너 절벽 아래쪽에 있어요',w/2,230);}))}),-3.4,2.1,-1.83);}}
   /* 외고산 옹기마을: giant onggi jars */
   {const x=-2860,z=11553,b=terr(x,z),brown=M(0x5a3a22,{roughness:.35,metalness:.05});
     const prof=[[0,0],[1.7,0],[2.6,.8],[3.5,2.6],[3.8,4.2],[3.4,5.8],[2.3,6.8],[2.1,7.2],[2.4,7.4],[2.4,7.6],[0,7.6]].map(([r,y])=>new THREE.Vector2(r,y));const JG=new THREE.LatheGeometry(prof,28);
@@ -1334,8 +1426,8 @@ const MAPV={x:0,z:0,mpp:20};   /* centre (m) and metres per screen pixel */
 /* 명소: pins on the full map and a list; tap one to go straight there */
 const SIGHTS=[['📮','간절곶 소망우체통',4491,20000],['🗼','간절곶 등대',4486,19948],['🌉','대왕암 출렁다리',11632,4984],['🗼','울기등대',11917,5166],['🗼','슬도등대',10835,6782],
   ['🐋','장생포 고래',6255,4072],['🏯','태화루',-358,-1528],['🎋','십리대숲 · 태화강 국가정원',-1300,-1100],['🎡','롯데 관람차',2494,190],['🗽','공업탑',-356,808],
-  ['🏺','외고산 옹기마을',-2860,11568],['🔭','울산대교 전망대',8589,4180],['🏖️','일산해수욕장',10879,4863],['🪨','반구대 암각화',-12165,-7195]];
-function goSight(S){$('#sightList').hidden=true;teleport(S[2],S[3],1);toast(S[0]+' '+S[1]+'에 왔어요');}
+  ['🏺','외고산 옹기마을',-2860,11568],['🔭','울산대교 전망대',8589,4180],['🏖️','일산해수욕장',10879,4863],['🪨','반구대 암각화',-12131,-7159,-12152,-7181]];
+let STAND=null;function goSight(S){$('#sightList').hidden=true;STAND=S[4]!=null?[S[4],S[5]]:null;teleport(S[2],S[3],1);toast(S[0]+' '+S[1]+'에 왔어요');}
 {const box=$('#sightList');for(const S of SIGHTS){const b=document.createElement('button');b.type='button';b.textContent=S[0]+' '+S[1];b.onclick=()=>goSight(S);box.append(b);}
   $('#mapSight').onclick=()=>{box.hidden=!box.hidden;};}
 function openMap(){$('#sightList').hidden=true;const F=focus();MAPV.x=F.x;MAPV.z=F.z;MAPV.mpp=4;$('#map').hidden=false;drawMap();}
@@ -1381,7 +1473,7 @@ function buildLandmarks(){const out=[];for(const w of LMWANT){const p=IDX.places
 /* a 명소: wait until the blocks around it are built, then stand on open ground ~30 m in front of it (south side first) with nothing in between, facing it */
 function faceSight(x,z,n){const T=IDX.T,tx=Math.floor(x/T),tz=Math.floor(z/T);let ready=true;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const t=TILES.get((tx+a)+'_'+(tz+c));if((!t||!t.built)&&IDX.tiles.some(q=>q[0]===tx+a&&q[1]===tz+c))ready=false;}
   if(!ready&&n<40){setTimeout(()=>faceSight(x,z,n+1),250);return;}
-  let pick=null;for(const r of [32,42,24,55])for(let i=0;i<16&&!pick;i++){const a=(i%2?1:-1)*Math.ceil(i/2)*.4,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(hitB(px,pz,.6)||waterAt(px,pz)!=null)continue;let clear=true;for(let t=2;t<r-9;t+=2){const qx=px+(x-px)*t/r,qz=pz+(z-pz)*t/r;if(hitB(qx,qz,0)){clear=false;break;}}if(clear)pick=[px,pz];}   /* nothing in between */
+  let pick=STAND;STAND=null;for(const r of [32,42,24,55])for(let i=0;i<16&&!pick;i++){const a=(i%2?1:-1)*Math.ceil(i/2)*.4,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(hitB(px,pz,.6)||waterAt(px,pz)!=null)continue;let clear=true;for(let t=2;t<r-9;t+=2){const qx=px+(x-px)*t/r,qz=pz+(z-pz)*t/r;if(hitB(qx,qz,0)){clear=false;break;}}if(clear)pick=[px,pz];}   /* nothing in between */
       if(pick){WALK.x=pick[0];WALK.z=pick[1];WALK.yy=null;}WALK.face=Math.atan2(x-WALK.x,z-WALK.z);WALK.g.rotation.y=WALK.face;
   camera.position.set(WALK.x-Math.sin(WALK.face)*8,6+terr(WALK.x,WALK.z),WALK.z-Math.cos(WALK.face)*8);}
 function teleport(x,z,look){// find the nearest road point and put the car on it
@@ -1402,8 +1494,14 @@ function teleport(x,z,look){// find the nearest road point and put the car on it
 let curHood='',hoodT=0;
 function hoodAt(x,z){let best=null,bd=1e9,bb=null,bbd=1e9;for(const h of IDX.hoods){if(h[1]==='city')continue;const d=Math.hypot(h[2]-x,h[3]-z);if(h[1]==='borough'){if(d<bbd){bbd=d;bb=h;}}else if(d<bd){bd=d;best=h;}}
   if(best&&bd<2200){const g=DONG_GU[best[0].replace(/[0-9·]+동$/,'동')];if(g)return g+' '+best[0];}
+  /* 리 and 읍·면 belong to a 군/시, not to the nearest 구: 울주군 두동면 대곡리 */
+  if(best&&bd<2600&&(best[1]==='village'||best[1]==='town')){let tw=null,td=1e9;for(const h of IDX.hoods){if(h[1]!=='town')continue;const d=Math.hypot(h[2]-x,h[3]-z);if(d<td){td=d;tw=h;}}
+    if(tw&&td<12000){const co=TOWN_CO(tw);if(co)return co+' '+best[0];}}   /* 읍·면 centres are too rough to tell which one a 리 is in: 군 + 리 only */
   return best&&bd<2200?(bb?bb[0]+' '+best[0]:best[0]):bb?bb[0]:'울산';}
 /* the nearest 구 centre is often the wrong 구 (태화루 sits in 중구 우정동, closer to the 남구 point): name the 구 from the 동 itself */
+const TOWN_CO=t=>{const n=t[0];if(n==='상북면')return t[3]>5000?'양산시':'울주군';
+  return {'청량읍':'울주군','온양읍':'울주군','서생면':'울주군','온산읍':'울주군','웅촌면':'울주군','삼남읍':'울주군','언양읍':'울주군','두서면':'울주군','삼동면':'울주군','두동면':'울주군','범서읍':'울주군',
+    '하북면':'양산시','동면':'양산시','웅상':'양산시','정관읍':'기장군','외동읍':'경주시','양남면':'경주시'}[n]||null;};
 const DONG_GU=(()=>{const m={},put=(g,l)=>l.split(' ').forEach(d=>m[d]=g);
   put('중구','학성동 반구동 복산동 북정동 옥교동 성남동 교동 동동 서동 남외동 중앙동 우정동 태화동 다운동 약사동 유곡동 장현동 성안동 병영동');
   put('남구','신정동 달동 삼산동 야음동 선암동 상개동 부곡동 고사동 성암동 황성동 용연동 남화동 용잠동 장생포동 매암동 두왕동 무거동 옥동 여천동 와동 야음장생포동');
