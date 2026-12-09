@@ -1563,6 +1563,7 @@ const YC=[570,790,598,791,624,795,653,801,680,806,705,811,732,816,759,820,786,81
    inside the trench (hole map, red channel). YCW: per 4 m sample, the centre offset from YC and the half width (dm), from the
    street kerbs on both sides. */
 const YCH={poly:null,line:null};
+const YBR=[[147,-0.538,0.843,3.3,3],[153,0.222,-0.975,3.3,3],[154,-0.991,-0.134,3.8,3],[194,0.188,-0.982,3.3,7],[240,-0.999,0.051,3.8,3],[240,-0.299,-0.954,3.3,7],[246,-0.818,0.575,3.8,3],[302,-0.813,0.582,3.8,3],[312,0.327,0.945,8.2,3],[318,-0.328,-0.945,8.2,3],[320,-0.683,0.73,10.4,3],[410,-0.034,0.999,3.3,7],[434,0.01,1.0,3.3,7],[587,0.249,0.969,5.0,3],[590,-0.222,-0.975,5.0,3],[689,-0.192,-0.981,3.3,9],[813,-0.378,0.926,6.6,3],[817,0.372,-0.928,6.6,3]];
 function buildStreamWalk(){const G=new THREE.Group(),C=[];for(let i=0;i<YC.length;i+=2)C.push([YC[i],YC[i+1]]);
   const S0=[];for(let i=0;i<C.length-1;i++){const a=C[i],b=C[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/4));for(let k=0;k<n;k++)S0.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}S0.push(C[C.length-1]);
   const N0=S0.map((p,i)=>{const q=S0[Math.min(S0.length-1,i+3)],o=S0[Math.max(0,i-3)],dx=q[0]-o[0],dz=q[1]-o[1],L=Math.hypot(dx,dz)||1;return [-dz/L,dx/L];});
@@ -1606,6 +1607,17 @@ function buildStreamWalk(){const G=new THREE.Group(),C=[];for(let i=0;i<YC.lengt
     for(let i=40+(side>0?32:0);i<S.length-8;i+=65){const drop=ys[i]-YP[i];if(drop<1)continue;const len=drop/.17*.3,j=Math.min(S.length-1,i+Math.ceil(len/4)),[ax,az]=at(i,side,W[i]-.9),[bx,bz]=at(j,side,W[j]-.9),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,ns=Math.max(3,Math.round(drop/.17));
       for(let k=0;k<ns;k++){const t=(k+.5)/ns,y=ys[i]+.25-(drop+.25)*(k+1)/ns;const sx=ax+ux*L*t,sz=az+uz*L*t,h=ys[i]+.25-y;const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,h,L/ns+.02),STONE);m.position.set(sx,y+h/2,sz);m.rotation.y=Math.atan2(ux,uz);m.castShadow=m.receiveShadow=true;G.add(m);}
       const y0=ys[i]+.25,y1=YP[i];SIGHT_DECKS.push({p:[[ax-ux*1.5,az-uz*1.5],[bx,bz]],w:1.6,deck:sw=>y0-(y0-y1)*Math.max(0,Math.min(1,(sw-1.5)/L))});}}
+  /* bridges where the streets cross: deck slab with edge girders and parapets resting on the walls, wall piers at the water's edge
+     (long side along the flow, rounded noses). YBR: [sample, street direction x, z, half width, class] */
+  {const BRM=new THREE.MeshStandardMaterial({color:0xbdb8ad,roughness:.9}),GIR=new THREE.MeshStandardMaterial({color:0xa9a59c,roughness:.85});
+    for(const [i,rx,rz,hw] of YBR){if(i<1||i>=S.length-1)continue;const tx=N[i][1],tz=-N[i][0],sn=Math.abs(tx*rz-tz*rx);if(sn<.55)continue;
+      const [cx,cz]=S[i],yt=(YS[-1][i]+YS[1][i])/2+.2,B=hw+1.8,Lr=(2*W[i]+3)/sn,ra=Math.atan2(rx,rz),ta=Math.atan2(tx,tz),px=rz,pz=-rx;
+      const box=(w,h,l,mat,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+      box(2*B,.9,Lr,BRM,cx,yt-.5,cz,ra);
+      for(const sd of [-1,1]){box(.45,1.6,Lr,GIR,cx+px*sd*(B-.2),yt-.45,cz+pz*sd*(B-.2),ra);box(.3,.25,Lr,GIR,cx+px*sd*(B-.2),yt+1.1,cz+pz*sd*(B-.2),ra);}
+      for(const sd of [-1,1]){const off=(WW[i]/2+.5)/sn,x=cx+rx*sd*off,z=cz+rz*sd*off,top=yt-.95,bot=YB[i]-.6,h=top-bot,len=Math.max(1,2*B/sn-1.2);
+        box(1,h,len,BRM,x,bot+h/2,z,ta);for(const e of [-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,h,12),BRM);c.position.set(x+tx*e*len/2,bot+h/2,z+tz*e*len/2);c.castShadow=true;G.add(c);}
+        box(1.6,.6,len+1.2,GIR,x,top-.3,z,ta);}}}
   /* water and stepping stones */
   strip(1,i=>[-WW[i]/2,YB[i]-.15,WW[i]/2,YB[i]-.15],WAT,6);
   for(let i=60;i<S.length-5;i+=110){const w=WW[i]/2,ns=Math.ceil(w*2/1.15);for(let k=0;k<ns;k++){const [x,z]=at(i,1,-w+.5+k*1.15);stones.push([x,YB[i]+.05,z,h01(k,i)*3]);}}
